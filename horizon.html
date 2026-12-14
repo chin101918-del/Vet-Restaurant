@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ต่อภาพแนวนอน — Minimal Horizontal Stitcher</title>
+  <style>
+    /* ==========================================================================
+       Design Tokens — Ultra-Minimal Monochrome (Auto Light / Dark)
+       ========================================================================== */
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-hover: #f2f2f3;
+      --border: #e5e5e7;
+      --border-strong: #d1d1d6;
+      --text: #111111;
+      --text-muted: #71717a;
+      --accent: #111111;
+      --accent-hover: #27272a;
+      --accent-text: #ffffff;
+      --checker-a: #ececee;
+      --checker-b: #f8f8fa;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0a0a0b;
+        --surface: #141416;
+        --surface-hover: #1e1e22;
+        --border: #26262a;
+        --border-strong: #3a3a40;
+        --text: #f4f4f5;
+        --text-muted: #8e8e93;
+        --accent: #f4f4f5;
+        --accent-hover: #d4d4d8;
+        --accent-text: #0a0a0b;
+        --checker-a: #1a1a1e;
+        --checker-b: #121215;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    /* ==========================================================================
+       Base & Reset
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       App Shell
+       ========================================================================== */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    /* Minimal Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 56px;
+      padding: 0 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .app-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .meta-info {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-info strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-hover);
+      border-color: transparent;
+    }
+
+    .btn-primary {
+      height: 34px;
+      padding: 0 16px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .kbd {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      background: rgba(128, 128, 128, 0.25);
+      letter-spacing: 0.02em;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       Main Workspace
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      overflow: hidden;
+    }
+
+    /* Empty State Dropzone */
+    .empty-dropzone {
+      width: 100%;
+      max-width: 440px;
+      padding: 52px 24px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .empty-dropzone:hover {
+      border-color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .empty-dropzone:active {
+      transform: scale(0.99);
+    }
+
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .empty-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Stitched Canvas Stage (Checkerboard + Direct Drag Reorder) */
+    .stitch-board {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      /* Subtle checkerboard to indicate transparent background */
+      background-image:
+        linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: var(--checker-b);
+      user-select: none;
+    }
+
+    .stitch-board.visible {
+      display: flex;
+    }
+
+    .stitch-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: grab;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .stitch-item:active {
+      cursor: grabbing;
+    }
+
+    .stitch-item.dragging {
+      opacity: 0.28;
+      transform: scale(0.96);
+    }
+
+    .stitch-item.drag-over-left {
+      box-shadow: inset 3px 0 0 0 var(--text);
+    }
+
+    .stitch-item.drag-over-right {
+      box-shadow: inset -3px 0 0 0 var(--text);
+    }
+
+    .stitch-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    /* Hover Delete Button (Top-Right of each image) */
+    .item-delete {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(17, 17, 17, 0.78);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.88);
+      transition: opacity 0.14s ease, transform 0.14s ease, background 0.12s ease;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 2;
+    }
+
+    .stitch-item:hover .item-delete,
+    .stitch-item:focus-within .item-delete {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .item-delete:hover {
+      background: #000000;
+      transform: scale(1.08);
+    }
+
+    /* Subtle reorder hint at bottom of workspace */
+    .workspace-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+      opacity: 0.8;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       Global Drag & Drop Overlay
+       ========================================================================== */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 10, 11, 0.7);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+
+    .drop-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .drop-card {
+      padding: 32px 52px;
+      border-radius: var(--radius-lg);
+      border: 1.5px dashed rgba(255, 255, 255, 0.85);
+      background: rgba(20, 20, 22, 0.92);
+      color: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transform: scale(0.96);
+      transition: transform 0.14s ease;
+    }
+
+    .drop-overlay.active .drop-card {
+      transform: scale(1);
+    }
+
+    .drop-card-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .drop-card-sub {
+      font-size: 12.5px;
+      color: #a1a1aa;
+    }
+
+    /* ==========================================================================
+       Minimal Toast
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      z-index: 200;
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Touch devices: keep delete button subtly visible */
+    @media (hover: none) {
+      .item-delete {
+        opacity: 0.85;
+        transform: scale(1);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 0 12px;
+      }
+      .workspace {
+        padding: 16px;
+      }
+      .kbd {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Minimal Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="app-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="8" height="14" rx="1.5" />
+            <rect x="14" y="5" width="8" height="14" rx="1.5" />
+            <path d="M10 12h4" />
+          </svg>
+        </div>
+        <div class="meta-info" id="metaInfo">ต่อภาพแนวนอน</div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn" id="addBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>เพิ่ม</span>
+        </button>
+
+        <button class="btn btn-ghost hidden" id="clearBtn" type="button">ล้าง</button>
+
+        <button class="btn btn-primary" id="copyBtn" type="button" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span>คัดลอก</span>
+          <span class="kbd" id="copyKbd">Ctrl+C</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Empty Dropzone -->
+      <div class="empty-dropzone" id="emptyDropzone" role="button" tabindex="0" aria-label="คลิกหรือลากภาพมาวาง">
+        <div class="empty-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+        </div>
+        <div class="empty-title">ลากภาพมาวางที่นี่ หรือคลิกเลือกไฟล์</div>
+        <div class="empty-sub" id="emptySub">วางได้หลายภาพพร้อมกัน หรือกด Ctrl+V เพื่อวางจากคลิปบอร์ด</div>
+      </div>
+
+      <!-- Direct Interactive Stitched Board -->
+      <div class="stitch-board" id="stitchBoard" aria-label="ภาพที่ต่อกันแนวนอน"></div>
+
+      <div class="workspace-hint hidden" id="workspaceHint">ลากภาพเพื่อสลับลำดับ • วางไฟล์เพิ่มได้ทั่วหน้าจอ</div>
+    </main>
+  </div>
+
+  <!-- Hidden File Input & Offscreen Stitching Canvas -->
+  <input type="file" id="fileInput" accept="image/*" multiple hidden />
+  <canvas id="stitchCanvas" hidden></canvas>
+
+  <!-- Global Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-card">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </svg>
+      <div class="drop-card-title">ปล่อยเพื่อเพิ่มภาพ</div>
+      <div class="drop-card-sub">รองรับการวางหลายภาพพร้อมกัน</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // State
+      // =========================================================================
+      /** @type {Array<{id: string, bitmap: ImageBitmap, width: number, height: number, url: string, name: string}>} */
+      const images = [];
+      let totalWidth = 0;
+      let maxHeight = 0;
+      let dragCounter = 0;
+      let draggingId = null;
+      let clipboardApiBlocked = false;
+      let toastTimer = null;
+      let rafScheduled = false;
+
+      // =========================================================================
+      // DOM References
+      // =========================================================================
+      const workspace = document.getElementById('workspace');
+      const emptyDropzone = document.getElementById('emptyDropzone');
+      const stitchBoard = document.getElementById('stitchBoard');
+      const workspaceHint = document.getElementById('workspaceHint');
+      const metaInfo = document.getElementById('metaInfo');
+      const addBtn = document.getElementById('addBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const fileInput = document.getElementById('fileInput');
+      const stitchCanvas = document.getElementById('stitchCanvas');
+      const ctx = stitchCanvas.getContext('2d', { alpha: true });
+      const dropOverlay = document.getElementById('dropOverlay');
+      const toastEl = document.getElementById('toast');
+
+      // OS-aware shortcut hints
+      const isMac = /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+      if (isMac) {
+        document.getElementById('copyKbd').textContent = '⌘C';
+        document.getElementById('emptySub').textContent = 'วางได้หลายภาพพร้อมกัน หรือกด ⌘V เพื่อวางจากคลิปบอร์ด';
+      }
+
+      // =========================================================================
+      // Helpers
+      // =========================================================================
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      function uid() {
+        return Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+      }
+
+      // =========================================================================
+      // Fast Parallel Image Decoding
+      // =========================================================================
+      async function addFiles(fileList) {
+        const valid = Array.from(fileList).filter(f => f && f.type.startsWith('image/'));
+        if (valid.length === 0) return;
+
+        const decoded = await Promise.all(
+          valid.map(async (file) => {
+            try {
+              const bitmap = await createImageBitmap(file);
+              const url = URL.createObjectURL(file);
+              return {
+                id: uid(),
+                bitmap,
+                width: bitmap.width,
+                height: bitmap.height,
+                url,
+                name: file.name || 'image'
+              };
+            } catch (err) {
+              console.error('Image decode failed:', err);
+              return null;
+            }
+          })
+        );
+
+        const added = decoded.filter(Boolean);
+        if (added.length === 0) {
+          showToast('ไม่สามารถอ่านไฟล์ภาพได้');
+          return;
+        }
+
+        images.push(...added);
+        scheduleRender();
+      }
+
+      // =========================================================================
+      // Render Interactive Board & Update Offscreen Canvas
+      // =========================================================================
+      function scheduleRender() {
+        if (rafScheduled) return;
+        rafScheduled = true;
+        requestAnimationFrame(() => {
+          rafScheduled = false;
+          recalcDimensions();
+          renderBoard();
+          updateHeader();
+        });
+      }
+
+      function recalcDimensions() {
+        totalWidth = 0;
+        maxHeight = 0;
+        for (let i = 0; i < images.length; i++) {
+          totalWidth += images[i].width;
+          if (images[i].height > maxHeight) maxHeight = images[i].height;
+        }
+      }
+
+      function computeDisplayScale() {
+        if (totalWidth === 0 || maxHeight === 0) return 1;
+        const pad = window.innerWidth <= 560 ? 32 : 72;
+        const availW = Math.max(120, workspace.clientWidth - pad);
+        const availH = Math.max(120, workspace.clientHeight - pad - 24);
+        return Math.min(1, availW / totalWidth, availH / maxHeight);
+      }
+
+      function renderBoard() {
+        const hasImages = images.length > 0;
+        emptyDropzone.classList.toggle('hidden', hasImages);
+        stitchBoard.classList.toggle('visible', hasImages);
+        workspaceHint.classList.toggle('hidden', images.length < 2);
+
+        stitchBoard.innerHTML = '';
+        if (!hasImages) return;
+
+        const scale = computeDisplayScale();
+        stitchBoard.style.width = `${Math.max(1, Math.round(totalWidth * scale))}px`;
+        stitchBoard.style.height = `${Math.max(1, Math.round(maxHeight * scale))}px`;
+
+        const frag = document.createDocumentFragment();
+
+        images.forEach((item) => {
+          const tile = document.createElement('div');
+          tile.className = 'stitch-item';
+          tile.draggable = true;
+          tile.dataset.id = item.id;
+          tile.style.width = `${Math.max(1, item.width * scale)}px`;
+          tile.style.height = `${Math.max(1, item.height * scale)}px`;
+
+          const img = document.createElement('img');
+          img.src = item.url;
+          img.alt = item.name;
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'item-delete';
+          delBtn.type = 'button';
+          delBtn.title = 'ลบภาพนี้';
+          delBtn.setAttribute('aria-label', 'ลบภาพนี้');
+          delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeImage(item.id);
+          });
+
+          // Direct Drag-and-Drop Reorder on the image itself
+          tile.addEventListener('dragstart', (e) => {
+            draggingId = item.id;
+            tile.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.id);
+          });
+
+          tile.addEventListener('dragend', () => {
+            draggingId = null;
+            tile.classList.remove('dragging');
+            clearDragIndicators();
+          });
+
+          tile.addEventListener('dragover', (e) => {
+            if (!draggingId || draggingId === item.id) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+
+            const rect = tile.getBoundingClientRect();
+            const isLeft = (e.clientX - rect.left) < rect.width / 2;
+            tile.classList.toggle('drag-over-left', isLeft);
+            tile.classList.toggle('drag-over-right', !isLeft);
+          });
+
+          tile.addEventListener('dragleave', () => {
+            tile.classList.remove('drag-over-left', 'drag-over-right');
+          });
+
+          tile.addEventListener('drop', (e) => {
+            if (!draggingId || draggingId === item.id) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            const rect = tile.getBoundingClientRect();
+            const insertBefore = (e.clientX - rect.left) < rect.width / 2;
+            clearDragIndicators();
+            reorderImages(draggingId, item.id, insertBefore);
+          });
+
+          tile.append(img, delBtn);
+          frag.appendChild(tile);
+        });
+
+        stitchBoard.appendChild(frag);
+      }
+
+      function clearDragIndicators() {
+        stitchBoard.querySelectorAll('.drag-over-left, .drag-over-right').forEach((el) => {
+          el.classList.remove('drag-over-left', 'drag-over-right');
+        });
+      }
+
+      function updateHeader() {
+        const hasImages = images.length > 0;
+        copyBtn.disabled = !hasImages;
+        clearBtn.classList.toggle('hidden', !hasImages);
+
+        if (hasImages) {
+          metaInfo.innerHTML = `<strong>${totalWidth.toLocaleString()} × ${maxHeight.toLocaleString()} px</strong> &nbsp;·&nbsp; ${images.length} ภาพ`;
+        } else {
+          metaInfo.textContent = 'ต่อภาพแนวนอน';
+        }
+      }
+
+      function reorderImages(fromId, targetId, insertBefore) {
+        const fromIdx = images.findIndex(i => i.id === fromId);
+        if (fromIdx === -1) return;
+        const [moved] = images.splice(fromIdx, 1);
+
+        let targetIdx = images.findIndex(i => i.id === targetId);
+        if (targetIdx === -1) {
+          images.push(moved);
+        } else {
+          if (!insertBefore) targetIdx += 1;
+          images.splice(targetIdx, 0, moved);
+        }
+        scheduleRender();
+      }
+
+      function removeImage(id) {
+        const idx = images.findIndex(i => i.id === id);
+        if (idx === -1) return;
+        const [removed] = images.splice(idx, 1);
+        removed.bitmap.close();
+        URL.revokeObjectURL(removed.url);
+        scheduleRender();
+      }
+
+      function clearAll() {
+        while (images.length > 0) {
+          const item = images.pop();
+          item.bitmap.close();
+          URL.revokeObjectURL(item.url);
+        }
+        stitchCanvas.width = 0;
+        stitchCanvas.height = 0;
+        scheduleRender();
+      }
+
+      // =========================================================================
+      // Offscreen Canvas Stitching (Transparent + Vertical Center) & Copy
+      // =========================================================================
+      function drawStitchedCanvas() {
+        stitchCanvas.width = totalWidth;
+        stitchCanvas.height = maxHeight;
+        // Always transparent background
+        ctx.clearRect(0, 0, totalWidth, maxHeight);
+
+        let offsetX = 0;
+        for (let i = 0; i < images.length; i++) {
+          const item = images[i];
+          const offsetY = Math.round((maxHeight - item.height) / 2);
+          ctx.drawImage(item.bitmap, offsetX, offsetY);
+          offsetX += item.width;
+        }
+      }
+
+      function canvasToPngBlob() {
+        return new Promise((resolve, reject) => {
+          stitchCanvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('toBlob failed'));
+          }, 'image/png');
+        });
+      }
+
+      /**
+       * Fallback copy using document.execCommand('copy') with a temporary <img>
+       * for sandboxed iframes where navigator.clipboard.write() is blocked.
+       */
+      function copyFallbackExecCommand() {
+        try {
+          const dataUrl = stitchCanvas.toDataURL('image/png');
+          const holder = document.createElement('div');
+          holder.contentEditable = 'true';
+          holder.style.position = 'fixed';
+          holder.style.left = '-9999px';
+          holder.style.top = '0';
+          holder.style.opacity = '0';
+
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          holder.appendChild(img);
+          document.body.appendChild(holder);
+
+          const range = document.createRange();
+          range.selectNodeContents(holder);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+
+          const ok = document.execCommand('copy');
+          sel.removeAllRanges();
+          holder.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+
+      async function copyStitchedImage() {
+        if (images.length === 0) return;
+        drawStitchedCanvas();
+
+        // If Clipboard API was previously blocked in this iframe, use fallback directly
+        if (clipboardApiBlocked || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+          const ok = copyFallbackExecCommand();
+          showToast(ok ? 'คัดลอกแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
+          return;
+        }
+
+        try {
+          const item = new ClipboardItem({ 'image/png': canvasToPngBlob() });
+          await navigator.clipboard.write([item]);
+          showToast('คัดลอกแล้ว');
+        } catch (err) {
+          // Handle iframe Permissions-Policy NotAllowedError silently via fallback
+          if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+            clipboardApiBlocked = true;
+            const ok = copyFallbackExecCommand();
+            showToast(ok ? 'คัดลอกแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
+            return;
+          }
+          // Secondary attempt: resolve blob first then write
+          try {
+            const blob = await canvasToPngBlob();
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            showToast('คัดลอกแล้ว');
+          } catch {
+            clipboardApiBlocked = true;
+            const ok = copyFallbackExecCommand();
+            showToast(ok ? 'คัดลอกแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
+          }
+        }
+      }
+
+      // =========================================================================
+      // Event Listeners
+      // =========================================================================
+      emptyDropzone.addEventListener('click', () => fileInput.click());
+      emptyDropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      addBtn.addEventListener('click', () => fileInput.click());
+      clearBtn.addEventListener('click', clearAll);
+      copyBtn.addEventListener('click', copyStitchedImage);
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          addFiles(e.target.files);
+          fileInput.value = '';
+        }
+      });
+
+      // Global Drag & Drop for external files
+      function isExternalFileDrag(e) {
+        return !draggingId && e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+      }
+
+      window.addEventListener('dragenter', (e) => {
+        if (!isExternalFileDrag(e)) return;
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.add('active');
+      });
+
+      window.addEventListener('dragover', (e) => {
+        if (!isExternalFileDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      });
+
+      window.addEventListener('dragleave', (e) => {
+        if (!isExternalFileDrag(e)) return;
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) dropOverlay.classList.remove('active');
+      });
+
+      window.addEventListener('drop', (e) => {
+        if (!isExternalFileDrag(e)) return;
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.remove('active');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          addFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Paste from Clipboard (Ctrl+V / Cmd+V)
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const files = [];
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.startsWith('image/')) {
+            const f = items[i].getAsFile();
+            if (f) files.push(f);
+          }
+        }
+        if (files.length > 0) {
+          e.preventDefault();
+          addFiles(files);
+        }
+      });
+
+      // Copy Shortcut (Ctrl+C / Cmd+C)
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+          const sel = window.getSelection();
+          if (sel && sel.toString().length > 0) return;
+          if (images.length > 0) {
+            e.preventDefault();
+            copyStitchedImage();
+          }
+        }
+      });
+
+      // Keep display scale responsive on window resize
+      window.addEventListener('resize', () => {
+        if (images.length > 0) renderBoard();
+      });
+    })();
+  </script>
+</body>
+</html>
