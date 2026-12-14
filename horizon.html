@@ -396,7 +396,7 @@
       transition: opacity 0.14s ease, transform 0.14s ease, background 0.12s ease;
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
-      z-index: 5;
+      z-index: 20;
     }
 
     .stitch-item:hover .item-delete,
@@ -422,8 +422,12 @@
     .text-layer {
       position: absolute;
       inset: 0;
-      z-index: 10;
+      z-index: 15;
       pointer-events: none;
+    }
+
+    .stitch-board.text-mode .text-layer {
+      pointer-events: auto;
     }
 
     .text-box {
@@ -627,7 +631,7 @@
             <path d="M10 12h4"></path>
           </svg>
         </div>
-        <div class="meta-info" id="metaInfo"><strong>1,381 × 558 px</strong> &nbsp;·&nbsp; 2 ภาพ</div>
+        <div class="meta-info" id="metaInfo">ต่อภาพแนวนอน</div>
       </div>
 
       <div class="topbar-actions">
@@ -639,19 +643,19 @@
           <span>เพิ่ม</span>
         </button>
 
-        <button class="btn btn-icon-text active" id="textModeBtn" type="button" title="โหมดข้อความ (กด T)">
+        <button class="btn btn-icon-text" id="textModeBtn" type="button" title="โหมดข้อความ (กด T)" disabled>
           <span>T</span>
         </button>
 
-        <button class="btn btn-ghost" id="clearBtn" type="button" title="ล้างทั้งหมด (Delete)">ล้าง</button>
+        <button class="btn btn-ghost hidden" id="clearBtn" type="button" title="ล้างทั้งหมด (Delete)">ล้าง</button>
 
-        <button class="btn btn-primary" id="copyBtn" type="button">
+        <button class="btn btn-primary" id="copyBtn" type="button" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
           <span>คัดลอก</span>
-          <span class="kbd" id="copyKbd">⌘C</span>
+          <span class="kbd" id="copyKbd">Ctrl+C</span>
         </button>
       </div>
     </header>
@@ -659,7 +663,7 @@
     <!-- Main Workspace -->
     <main class="workspace" id="workspace">
       <!-- Empty Dropzone -->
-      <div class="empty-dropzone hidden" id="emptyDropzone" role="button" tabindex="0" aria-label="คลิกหรือลากภาพมาวาง">
+      <div class="empty-dropzone" id="emptyDropzone" role="button" tabindex="0" aria-label="คลิกหรือลากภาพมาวาง">
         <div class="empty-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2"></rect>
@@ -668,15 +672,15 @@
           </svg>
         </div>
         <div class="empty-title">ลากภาพมาวางที่นี่ หรือคลิกเลือกไฟล์</div>
-        <div class="empty-sub" id="emptySub">วางได้หลายภาพพร้อมกัน หรือกด ⌘V เพื่อวางจากคลิปบอร์ด</div>
+        <div class="empty-sub" id="emptySub">วางได้หลายภาพพร้อมกัน หรือกด Ctrl+V เพื่อวางจากคลิปบอร์ด</div>
       </div>
 
       <!-- Direct Interactive Stitched Board -->
-      <div class="stitch-board visible text-mode" id="stitchBoard" aria-label="ภาพที่ต่อกันแนวนอน" style="width: 741px; height: 299px;">
-        <div class="stitch-item" data-id="nvwra0mmxmy8rx0" style="width: 357.891px; height: 299px;"><img src="blob:https://14dvvta3owmg6qq7j832uog6twukgb6xftgohjugjxiy560bxu-h1039199418.scf.usercontent.goog/15f0ff1b-fca4-4674-b206-2067db539b83" alt="Screenshot 2569-12-14 at 14.26.38.png" draggable="false"><button class="item-delete" type="button" title="ลบภาพนี้" aria-label="ลบภาพนี้"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="stitch-item" data-id="w2p41ktmxmy8x81" style="width: 383.109px; height: 299px;"><img src="blob:https://14dvvta3owmg6qq7j832uog6twukgb6xftgohjugjxiy560bxu-h1039199418.scf.usercontent.goog/1ff1ac4c-4dc0-44cc-9dd1-436a35bd0db1" alt="Screenshot 2569-12-14 at 14.26.44.png" draggable="false"><button class="item-delete" type="button" title="ลบภาพนี้" aria-label="ลบภาพนี้"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="text-layer" id="textLayer"><div class="text-box" data-id="czctbcemxmy91yu" style="left: 56.8336%; top: 17.5301%; padding: 5px 8px;"><div class="text-box-input" contenteditable="true" spellcheck="false" style="font-size: 13px;">ฟหกดฟหกด</div><button class="text-box-delete" type="button" title="ลบข้อความ" aria-label="ลบข้อความ"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="text-box" data-id="hsepismmxmy93bv" style="left: 66.4153%; top: 28.2325%; padding: 5px 8px;"><div class="text-box-input" contenteditable="true" spellcheck="false" style="font-size: 13px;">ฟกหดฟหกดฟห</div><button class="text-box-delete" type="button" title="ลบข้อความ" aria-label="ลบข้อความ"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="text-box" data-id="a7hmt4vmxmy94o0" style="left: 47.5218%; top: 34.9215%; padding: 5px 8px;"><div class="text-box-input" contenteditable="true" spellcheck="false" style="font-size: 13px;">ฟหกดฟหก</div><button class="text-box-delete" type="button" title="ลบข้อความ" aria-label="ลบข้อความ"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div></div>
+      <div class="stitch-board" id="stitchBoard" aria-label="ภาพที่ต่อกันแนวนอน">
+        <div class="text-layer" id="textLayer"></div>
       </div>
 
-      <div class="workspace-hint" id="workspaceHint">คลิกบนภาพเพื่อวางข้อความ • กด Esc หรือ T เพื่อออกจากโหมดข้อความ</div>
+      <div class="workspace-hint hidden" id="workspaceHint"></div>
     </main>
   </div>
 
@@ -907,7 +911,10 @@
           delBtn.title = 'ลบภาพนี้';
           delBtn.setAttribute('aria-label', 'ลบภาพนี้');
           delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-          delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          delBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+          });
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             removeImage(item.id);
@@ -1126,7 +1133,10 @@
           delBtn.title = 'ลบข้อความ';
           delBtn.setAttribute('aria-label', 'ลบข้อความ');
           delBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-          delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          delBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+          });
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             removeTextBox(tb.id);
@@ -1207,7 +1217,6 @@
       }
 
       function clearAll() {
-        if (images.length === 0 && textBoxes.length === 0) return;
         while (images.length > 0) {
           const item = images.pop();
           item.bitmap.close();
@@ -1216,6 +1225,8 @@
         textBoxes.length = 0;
         stitchCanvas.width = 0;
         stitchCanvas.height = 0;
+        stitchBoard.querySelectorAll('.stitch-item').forEach((el) => el.remove());
+        textLayer.innerHTML = '';
         setTextMode(false);
         scheduleRender();
         showToast('ล้างทั้งหมดแล้ว');
@@ -1504,7 +1515,10 @@
           renderTextBoxes();
         }
       });
+
+      // Ensure clean initial state on load
+      scheduleRender();
     })();
   </script>
-
-</body></html>
+</body>
+</html>
