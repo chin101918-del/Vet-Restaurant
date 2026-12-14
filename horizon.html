@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<html lang="th"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ต่อภาพแนวนอน — Minimal Horizontal Stitcher</title>
   <style>
     /* ==========================================================================
@@ -23,6 +22,7 @@
       --checker-b: #f8f8fa;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
       --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
+      --shadow-float: 0 18px 40px rgba(0, 0, 0, 0.22);
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 18px;
@@ -45,6 +45,7 @@
         --checker-b: #121215;
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
         --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+        --shadow-float: 0 20px 44px rgba(0, 0, 0, 0.65);
       }
     }
 
@@ -85,8 +86,12 @@
       cursor: not-allowed;
     }
 
+    .hidden {
+      display: none !important;
+    }
+
     /* ==========================================================================
-       App Shell
+       App Shell & Top Bar
        ========================================================================== */
     .app {
       display: flex;
@@ -95,7 +100,6 @@
       width: 100%;
     }
 
-    /* Minimal Top Bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -106,6 +110,7 @@
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
+      z-index: 20;
     }
 
     .topbar-left {
@@ -162,7 +167,7 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
     }
 
     .btn:hover:not(:disabled) {
@@ -184,6 +189,23 @@
       color: var(--text);
       background: var(--surface-hover);
       border-color: transparent;
+    }
+
+    .btn-icon-text {
+      min-width: 36px;
+      padding: 0 11px;
+      font-weight: 600;
+    }
+
+    .btn-icon-text.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .btn-icon-text.active:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
     .btn-primary {
@@ -210,10 +232,6 @@
       letter-spacing: 0.02em;
     }
 
-    .hidden {
-      display: none !important;
-    }
-
     /* ==========================================================================
        Main Workspace
        ========================================================================== */
@@ -227,7 +245,6 @@
       overflow: hidden;
     }
 
-    /* Empty State Dropzone */
     .empty-dropzone {
       width: 100%;
       max-width: 440px;
@@ -277,16 +294,18 @@
       color: var(--text-muted);
     }
 
-    /* Interactive Stitched Canvas Stage (Checkerboard + Direct Drag Reorder) */
+    /* ==========================================================================
+       Interactive Stitched Stage (Checkerboard + Live FLIP + Textboxes)
+       ========================================================================== */
     .stitch-board {
+      position: relative;
       display: none;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow-md);
       overflow: hidden;
-      /* Subtle checkerboard to indicate transparent background */
       background-image:
         linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
         linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
@@ -296,10 +315,19 @@
       background-position: 0 0, 0 8px, 8px -8px, -8px 0;
       background-color: var(--checker-b);
       user-select: none;
+      touch-action: none;
     }
 
     .stitch-board.visible {
       display: flex;
+    }
+
+    .stitch-board.text-mode {
+      cursor: crosshair;
+    }
+
+    .stitch-board.text-mode .stitch-item {
+      cursor: crosshair;
     }
 
     .stitch-item {
@@ -309,32 +337,45 @@
       justify-content: center;
       flex-shrink: 0;
       cursor: grab;
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, box-shadow 0.14s ease;
+      will-change: transform;
     }
 
     .stitch-item:active {
       cursor: grabbing;
     }
 
-    .stitch-item.dragging {
-      opacity: 0.28;
-      transform: scale(0.96);
-    }
-
-    .stitch-item.drag-over-left {
-      box-shadow: inset 3px 0 0 0 var(--text);
-    }
-
-    .stitch-item.drag-over-right {
-      box-shadow: inset -3px 0 0 0 var(--text);
+    .stitch-item.is-placeholder {
+      opacity: 0.16;
     }
 
     .stitch-item img {
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: fill;
       pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Floating clone while dragging an image */
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 150;
+      pointer-events: none;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-float);
+      outline: 1.5px solid rgba(255, 255, 255, 0.35);
+      will-change: transform;
+    }
+
+    .drag-ghost img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
     }
 
     /* Hover Delete Button (Top-Right of each image) */
@@ -355,7 +396,7 @@
       transition: opacity 0.14s ease, transform 0.14s ease, background 0.12s ease;
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
-      z-index: 2;
+      z-index: 5;
     }
 
     .stitch-item:hover .item-delete,
@@ -364,12 +405,105 @@
       transform: scale(1);
     }
 
+    .stitch-board.is-reordering .item-delete,
+    .stitch-board.text-mode .item-delete {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
     .item-delete:hover {
       background: #000000;
       transform: scale(1.08);
     }
 
-    /* Subtle reorder hint at bottom of workspace */
+    /* ==========================================================================
+       Minimal High-Contrast Textbox Layer
+       ========================================================================== */
+    .text-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .text-box {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      min-width: 28px;
+      max-width: 90%;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(18, 18, 20, 0.88);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      cursor: move;
+      user-select: text;
+      transition: box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .text-box:hover,
+    .text-box:focus-within {
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+    }
+
+    .text-box.dragging-text {
+      opacity: 0.92;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .text-box-input {
+      outline: none;
+      color: #ffffff;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-width: 12px;
+      cursor: text;
+    }
+
+    .text-box-input:empty::before {
+      content: 'พิมพ์ข้อความ...';
+      color: rgba(255, 255, 255, 0.45);
+      font-weight: 500;
+    }
+
+    .text-box-delete {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #111111;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      cursor: pointer;
+    }
+
+    .text-box:hover .text-box-delete,
+    .text-box:focus-within .text-box-delete {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .text-box-delete:hover {
+      background: #000000;
+      transform: scale(1.1);
+    }
+
+    /* Subtle Bottom Hint */
     .workspace-hint {
       position: absolute;
       bottom: 14px;
@@ -460,9 +594,9 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Touch devices: keep delete button subtly visible */
     @media (hover: none) {
-      .item-delete {
+      .item-delete,
+      .text-box-delete {
         opacity: 0.85;
         transform: scale(1);
       }
@@ -488,32 +622,36 @@
       <div class="topbar-left">
         <div class="app-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="5" width="8" height="14" rx="1.5" />
-            <rect x="14" y="5" width="8" height="14" rx="1.5" />
-            <path d="M10 12h4" />
+            <rect x="2" y="5" width="8" height="14" rx="1.5"></rect>
+            <rect x="14" y="5" width="8" height="14" rx="1.5"></rect>
+            <path d="M10 12h4"></path>
           </svg>
         </div>
-        <div class="meta-info" id="metaInfo">ต่อภาพแนวนอน</div>
+        <div class="meta-info" id="metaInfo"><strong>1,381 × 558 px</strong> &nbsp;·&nbsp; 2 ภาพ</div>
       </div>
 
       <div class="topbar-actions">
         <button class="btn" id="addBtn" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
           <span>เพิ่ม</span>
         </button>
 
-        <button class="btn btn-ghost hidden" id="clearBtn" type="button">ล้าง</button>
+        <button class="btn btn-icon-text active" id="textModeBtn" type="button" title="โหมดข้อความ (กด T)">
+          <span>T</span>
+        </button>
 
-        <button class="btn btn-primary" id="copyBtn" type="button" disabled>
+        <button class="btn btn-ghost" id="clearBtn" type="button" title="ล้างทั้งหมด (Delete)">ล้าง</button>
+
+        <button class="btn btn-primary" id="copyBtn" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9" y="9" width="13" height="13" rx="2" />
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
           <span>คัดลอก</span>
-          <span class="kbd" id="copyKbd">Ctrl+C</span>
+          <span class="kbd" id="copyKbd">⌘C</span>
         </button>
       </div>
     </header>
@@ -521,43 +659,45 @@
     <!-- Main Workspace -->
     <main class="workspace" id="workspace">
       <!-- Empty Dropzone -->
-      <div class="empty-dropzone" id="emptyDropzone" role="button" tabindex="0" aria-label="คลิกหรือลากภาพมาวาง">
+      <div class="empty-dropzone hidden" id="emptyDropzone" role="button" tabindex="0" aria-label="คลิกหรือลากภาพมาวาง">
         <div class="empty-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <polyline points="21 15 16 10 5 21" />
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
           </svg>
         </div>
         <div class="empty-title">ลากภาพมาวางที่นี่ หรือคลิกเลือกไฟล์</div>
-        <div class="empty-sub" id="emptySub">วางได้หลายภาพพร้อมกัน หรือกด Ctrl+V เพื่อวางจากคลิปบอร์ด</div>
+        <div class="empty-sub" id="emptySub">วางได้หลายภาพพร้อมกัน หรือกด ⌘V เพื่อวางจากคลิปบอร์ด</div>
       </div>
 
       <!-- Direct Interactive Stitched Board -->
-      <div class="stitch-board" id="stitchBoard" aria-label="ภาพที่ต่อกันแนวนอน"></div>
+      <div class="stitch-board visible text-mode" id="stitchBoard" aria-label="ภาพที่ต่อกันแนวนอน" style="width: 741px; height: 299px;">
+        <div class="stitch-item" data-id="nvwra0mmxmy8rx0" style="width: 357.891px; height: 299px;"><img src="blob:https://14dvvta3owmg6qq7j832uog6twukgb6xftgohjugjxiy560bxu-h1039199418.scf.usercontent.goog/15f0ff1b-fca4-4674-b206-2067db539b83" alt="Screenshot 2569-12-14 at 14.26.38.png" draggable="false"><button class="item-delete" type="button" title="ลบภาพนี้" aria-label="ลบภาพนี้"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="stitch-item" data-id="w2p41ktmxmy8x81" style="width: 383.109px; height: 299px;"><img src="blob:https://14dvvta3owmg6qq7j832uog6twukgb6xftgohjugjxiy560bxu-h1039199418.scf.usercontent.goog/1ff1ac4c-4dc0-44cc-9dd1-436a35bd0db1" alt="Screenshot 2569-12-14 at 14.26.44.png" draggable="false"><button class="item-delete" type="button" title="ลบภาพนี้" aria-label="ลบภาพนี้"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="text-layer" id="textLayer"><div class="text-box" data-id="czctbcemxmy91yu" style="left: 56.8336%; top: 17.5301%; padding: 5px 8px;"><div class="text-box-input" contenteditable="true" spellcheck="false" style="font-size: 13px;">ฟหกดฟหกด</div><button class="text-box-delete" type="button" title="ลบข้อความ" aria-label="ลบข้อความ"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="text-box" data-id="hsepismmxmy93bv" style="left: 66.4153%; top: 28.2325%; padding: 5px 8px;"><div class="text-box-input" contenteditable="true" spellcheck="false" style="font-size: 13px;">ฟกหดฟหกดฟห</div><button class="text-box-delete" type="button" title="ลบข้อความ" aria-label="ลบข้อความ"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div class="text-box" data-id="a7hmt4vmxmy94o0" style="left: 47.5218%; top: 34.9215%; padding: 5px 8px;"><div class="text-box-input" contenteditable="true" spellcheck="false" style="font-size: 13px;">ฟหกดฟหก</div><button class="text-box-delete" type="button" title="ลบข้อความ" aria-label="ลบข้อความ"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div></div>
+      </div>
 
-      <div class="workspace-hint hidden" id="workspaceHint">ลากภาพเพื่อสลับลำดับ • วางไฟล์เพิ่มได้ทั่วหน้าจอ</div>
+      <div class="workspace-hint" id="workspaceHint">คลิกบนภาพเพื่อวางข้อความ • กด Esc หรือ T เพื่อออกจากโหมดข้อความ</div>
     </main>
   </div>
 
   <!-- Hidden File Input & Offscreen Stitching Canvas -->
-  <input type="file" id="fileInput" accept="image/*" multiple hidden />
-  <canvas id="stitchCanvas" hidden></canvas>
+  <input type="file" id="fileInput" accept="image/*" multiple="" hidden="">
+  <canvas id="stitchCanvas" hidden=""></canvas>
 
   <!-- Global Drop Overlay -->
   <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
     <div class="drop-card">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="17 8 12 3 7 8" />
-        <line x1="12" y1="3" x2="12" y2="15" />
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
       </svg>
       <div class="drop-card-title">ปล่อยเพื่อเพิ่มภาพ</div>
       <div class="drop-card-sub">รองรับการวางหลายภาพพร้อมกัน</div>
     </div>
   </div>
 
-  <!-- Toast -->
+  <!-- Minimal Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -567,12 +707,17 @@
       // =========================================================================
       // State
       // =========================================================================
-      /** @type {Array<{id: string, bitmap: ImageBitmap, width: number, height: number, url: string, name: string}>} */
+      /** @type {Array<{id: string, bitmap: ImageBitmap, width: number, height: number, scaledWidth: number, url: string, name: string}>} */
       const images = [];
+      /** @type {Array<{id: string, text: string, nx: number, ny: number}>} */
+      const textBoxes = [];
+
       let totalWidth = 0;
       let maxHeight = 0;
+      let displayScale = 1;
       let dragCounter = 0;
-      let draggingId = null;
+      let textMode = false;
+      let isPointerReordering = false;
       let clipboardApiBlocked = false;
       let toastTimer = null;
       let rafScheduled = false;
@@ -583,9 +728,11 @@
       const workspace = document.getElementById('workspace');
       const emptyDropzone = document.getElementById('emptyDropzone');
       const stitchBoard = document.getElementById('stitchBoard');
+      const textLayer = document.getElementById('textLayer');
       const workspaceHint = document.getElementById('workspaceHint');
       const metaInfo = document.getElementById('metaInfo');
       const addBtn = document.getElementById('addBtn');
+      const textModeBtn = document.getElementById('textModeBtn');
       const clearBtn = document.getElementById('clearBtn');
       const copyBtn = document.getElementById('copyBtn');
       const fileInput = document.getElementById('fileInput');
@@ -615,11 +762,40 @@
         return Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
       }
 
+      function isTypingInField() {
+        const el = document.activeElement;
+        if (!el) return false;
+        return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
+      }
+
+      // =========================================================================
+      // Text Mode Toggle
+      // =========================================================================
+      function setTextMode(enabled) {
+        textMode = enabled && images.length > 0;
+        textModeBtn.classList.toggle('active', textMode);
+        stitchBoard.classList.toggle('text-mode', textMode);
+        updateHint();
+      }
+
+      function updateHint() {
+        if (images.length === 0) {
+          workspaceHint.classList.add('hidden');
+          return;
+        }
+        workspaceHint.classList.remove('hidden');
+        if (textMode) {
+          workspaceHint.textContent = 'คลิกบนภาพเพื่อวางข้อความ • กด Esc หรือ T เพื่อออกจากโหมดข้อความ';
+        } else {
+          workspaceHint.textContent = 'ลากภาพสลับลำดับ • กด T เพิ่มข้อความ • กด Delete ล้างทั้งหมด';
+        }
+      }
+
       // =========================================================================
       // Fast Parallel Image Decoding
       // =========================================================================
       async function addFiles(fileList) {
-        const valid = Array.from(fileList).filter(f => f && f.type.startsWith('image/'));
+        const valid = Array.from(fileList).filter((f) => f && f.type.startsWith('image/'));
         if (valid.length === 0) return;
 
         const decoded = await Promise.all(
@@ -632,6 +808,7 @@
                 bitmap,
                 width: bitmap.width,
                 height: bitmap.height,
+                scaledWidth: bitmap.width,
                 url,
                 name: file.name || 'image'
               };
@@ -653,7 +830,7 @@
       }
 
       // =========================================================================
-      // Render Interactive Board & Update Offscreen Canvas
+      // Layout & Rendering
       // =========================================================================
       function scheduleRender() {
         if (rafScheduled) return;
@@ -662,7 +839,9 @@
           rafScheduled = false;
           recalcDimensions();
           renderBoard();
+          renderTextBoxes();
           updateHeader();
+          updateHint();
         });
       }
 
@@ -693,14 +872,19 @@
         const hasImages = images.length > 0;
         emptyDropzone.classList.toggle('hidden', hasImages);
         stitchBoard.classList.toggle('visible', hasImages);
-        workspaceHint.classList.toggle('hidden', images.length < 2);
 
-        stitchBoard.innerHTML = '';
-        if (!hasImages) return;
+        // Remove only image tiles, keep textLayer intact
+        stitchBoard.querySelectorAll('.stitch-item').forEach((el) => el.remove());
 
-        const scale = computeDisplayScale();
-        const displayHeight = Math.max(1, Math.round(maxHeight * scale));
-        stitchBoard.style.width = `${Math.max(1, Math.round(totalWidth * scale))}px`;
+        if (!hasImages) {
+          setTextMode(false);
+          return;
+        }
+
+        displayScale = computeDisplayScale();
+        const displayWidth = Math.max(1, Math.round(totalWidth * displayScale));
+        const displayHeight = Math.max(1, Math.round(maxHeight * displayScale));
+        stitchBoard.style.width = `${displayWidth}px`;
         stitchBoard.style.height = `${displayHeight}px`;
 
         const frag = document.createDocumentFragment();
@@ -708,14 +892,14 @@
         images.forEach((item) => {
           const tile = document.createElement('div');
           tile.className = 'stitch-item';
-          tile.draggable = true;
           tile.dataset.id = item.id;
-          tile.style.width = `${Math.max(1, item.scaledWidth * scale)}px`;
+          tile.style.width = `${Math.max(1, item.scaledWidth * displayScale)}px`;
           tile.style.height = `${displayHeight}px`;
 
           const img = document.createElement('img');
           img.src = item.url;
           img.alt = item.name;
+          img.draggable = false;
 
           const delBtn = document.createElement('button');
           delBtn.className = 'item-delete';
@@ -723,68 +907,27 @@
           delBtn.title = 'ลบภาพนี้';
           delBtn.setAttribute('aria-label', 'ลบภาพนี้');
           delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+          delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             removeImage(item.id);
           });
 
-          // Direct Drag-and-Drop Reorder on the image itself
-          tile.addEventListener('dragstart', (e) => {
-            draggingId = item.id;
-            tile.classList.add('dragging');
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', item.id);
-          });
-
-          tile.addEventListener('dragend', () => {
-            draggingId = null;
-            tile.classList.remove('dragging');
-            clearDragIndicators();
-          });
-
-          tile.addEventListener('dragover', (e) => {
-            if (!draggingId || draggingId === item.id) return;
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-
-            const rect = tile.getBoundingClientRect();
-            const isLeft = (e.clientX - rect.left) < rect.width / 2;
-            tile.classList.toggle('drag-over-left', isLeft);
-            tile.classList.toggle('drag-over-right', !isLeft);
-          });
-
-          tile.addEventListener('dragleave', () => {
-            tile.classList.remove('drag-over-left', 'drag-over-right');
-          });
-
-          tile.addEventListener('drop', (e) => {
-            if (!draggingId || draggingId === item.id) return;
-            e.preventDefault();
-            e.stopPropagation();
-
-            const rect = tile.getBoundingClientRect();
-            const insertBefore = (e.clientX - rect.left) < rect.width / 2;
-            clearDragIndicators();
-            reorderImages(draggingId, item.id, insertBefore);
-          });
+          tile.addEventListener('pointerdown', (e) => startImageDrag(e, item, tile));
 
           tile.append(img, delBtn);
           frag.appendChild(tile);
         });
 
-        stitchBoard.appendChild(frag);
-      }
-
-      function clearDragIndicators() {
-        stitchBoard.querySelectorAll('.drag-over-left, .drag-over-right').forEach((el) => {
-          el.classList.remove('drag-over-left', 'drag-over-right');
-        });
+        stitchBoard.insertBefore(frag, textLayer);
       }
 
       function updateHeader() {
         const hasImages = images.length > 0;
+        const hasAny = hasImages || textBoxes.length > 0;
         copyBtn.disabled = !hasImages;
-        clearBtn.classList.toggle('hidden', !hasImages);
+        textModeBtn.disabled = !hasImages;
+        clearBtn.classList.toggle('hidden', !hasAny);
 
         if (hasImages) {
           metaInfo.innerHTML = `<strong>${totalWidth.toLocaleString()} × ${maxHeight.toLocaleString()} px</strong> &nbsp;·&nbsp; ${images.length} ภาพ`;
@@ -793,57 +936,367 @@
         }
       }
 
-      function reorderImages(fromId, targetId, insertBefore) {
-        const fromIdx = images.findIndex(i => i.id === fromId);
-        if (fromIdx === -1) return;
-        const [moved] = images.splice(fromIdx, 1);
+      // =========================================================================
+      // Live FLIP Pointer Drag-and-Drop Reordering
+      // =========================================================================
+      function startImageDrag(e, item, tile) {
+        if (textMode || e.button !== 0 || images.length < 2) return;
+        e.preventDefault();
 
-        let targetIdx = images.findIndex(i => i.id === targetId);
-        if (targetIdx === -1) {
-          images.push(moved);
-        } else {
-          if (!insertBefore) targetIdx += 1;
-          images.splice(targetIdx, 0, moved);
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const rect = tile.getBoundingClientRect();
+        const offsetX = startX - rect.left;
+        const offsetY = startY - rect.top;
+
+        let started = false;
+        let ghost = null;
+
+        function onPointerMove(ev) {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+
+          if (!started) {
+            if (Math.hypot(dx, dy) < 4) return;
+            started = true;
+            isPointerReordering = true;
+            stitchBoard.classList.add('is-reordering');
+            tile.classList.add('is-placeholder');
+
+            // Create floating clone
+            ghost = document.createElement('div');
+            ghost.className = 'drag-ghost';
+            ghost.style.width = `${rect.width}px`;
+            ghost.style.height = `${rect.height}px`;
+            const gImg = document.createElement('img');
+            gImg.src = item.url;
+            ghost.appendChild(gImg);
+            document.body.appendChild(ghost);
+          }
+
+          const x = ev.clientX - offsetX;
+          const y = ev.clientY - offsetY;
+          ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
+
+          // Check live swap against sibling centers
+          const tiles = Array.from(stitchBoard.querySelectorAll('.stitch-item'));
+          const currentIdx = tiles.indexOf(tile);
+          const pointerX = ev.clientX;
+
+          for (let i = 0; i < tiles.length; i++) {
+            if (i === currentIdx) continue;
+            const other = tiles[i];
+            const oRect = other.getBoundingClientRect();
+            const oCenter = oRect.left + oRect.width / 2;
+
+            if ((i < currentIdx && pointerX < oCenter) || (i > currentIdx && pointerX > oCenter)) {
+              flipSwap(currentIdx, i, tiles);
+              break;
+            }
+          }
         }
-        scheduleRender();
+
+        function onPointerUp() {
+          window.removeEventListener('pointermove', onPointerMove);
+          window.removeEventListener('pointerup', onPointerUp);
+          window.removeEventListener('pointercancel', onPointerUp);
+
+          if (!started) return;
+
+          const targetRect = tile.getBoundingClientRect();
+          ghost.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)';
+          ghost.style.transform = `translate3d(${targetRect.left}px, ${targetRect.top}px, 0) scale(1)`;
+
+          setTimeout(() => {
+            if (ghost) ghost.remove();
+            tile.classList.remove('is-placeholder');
+            stitchBoard.classList.remove('is-reordering');
+            isPointerReordering = false;
+          }, 160);
+        }
+
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
       }
 
+      /**
+       * Performs a FLIP (First-Last-Invert-Play) swap in both `images` array and DOM
+       * so neighboring images smoothly glide out of the way in real time.
+       */
+      function flipSwap(fromIdx, toIdx, tiles) {
+        // 1. First: record current X positions
+        const firstLeft = new Map();
+        tiles.forEach((el) => firstLeft.set(el, el.getBoundingClientRect().left));
+
+        // 2. Mutate array
+        const [movedItem] = images.splice(fromIdx, 1);
+        images.splice(toIdx, 0, movedItem);
+
+        // 3. Mutate DOM
+        const movingEl = tiles[fromIdx];
+        const targetEl = tiles[toIdx];
+        if (fromIdx < toIdx) {
+          stitchBoard.insertBefore(movingEl, targetEl.nextSibling);
+        } else {
+          stitchBoard.insertBefore(movingEl, targetEl);
+        }
+
+        // 4. Last + Invert + Play for all non-placeholder siblings
+        const updatedTiles = Array.from(stitchBoard.querySelectorAll('.stitch-item'));
+        updatedTiles.forEach((el) => {
+          if (el === movingEl) return;
+          const prevX = firstLeft.get(el);
+          const nextX = el.getBoundingClientRect().left;
+          const deltaX = prevX - nextX;
+          if (Math.abs(deltaX) < 0.5) return;
+
+          el.style.transition = 'none';
+          el.style.transform = `translate3d(${deltaX}px, 0, 0)`;
+          // Force layout reflow
+          void el.offsetWidth;
+          el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+      }
+
+      // =========================================================================
+      // Minimal High-Contrast Textbox Layer
+      // =========================================================================
+      function getPreviewFontSize() {
+        const displayH = maxHeight * displayScale;
+        return Math.max(13, Math.min(28, Math.round(displayH * 0.042)));
+      }
+
+      function createTextBoxAt(clientX, clientY) {
+        const rect = stitchBoard.getBoundingClientRect();
+        const nx = Math.max(0.05, Math.min(0.95, (clientX - rect.left) / rect.width));
+        const ny = Math.max(0.08, Math.min(0.92, (clientY - rect.top) / rect.height));
+
+        const tb = { id: uid(), text: '', nx, ny };
+        textBoxes.push(tb);
+        renderTextBoxes(tb.id);
+        updateHeader();
+      }
+
+      function renderTextBoxes(focusId = null) {
+        textLayer.innerHTML = '';
+        if (images.length === 0 || textBoxes.length === 0) return;
+
+        const fontSize = getPreviewFontSize();
+        const padY = Math.round(fontSize * 0.35);
+        const padX = Math.round(fontSize * 0.65);
+
+        textBoxes.forEach((tb) => {
+          const box = document.createElement('div');
+          box.className = 'text-box';
+          box.dataset.id = tb.id;
+          box.style.left = `${tb.nx * 100}%`;
+          box.style.top = `${tb.ny * 100}%`;
+          box.style.padding = `${padY}px ${padX}px`;
+
+          const input = document.createElement('div');
+          input.className = 'text-box-input';
+          input.contentEditable = 'true';
+          input.spellcheck = false;
+          input.style.fontSize = `${fontSize}px`;
+          input.innerText = tb.text;
+
+          input.addEventListener('input', () => {
+            tb.text = input.innerText;
+          });
+
+          input.addEventListener('blur', () => {
+            if (tb.text.trim() === '') {
+              removeTextBox(tb.id);
+            }
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              input.blur();
+              setTextMode(false);
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'text-box-delete';
+          delBtn.type = 'button';
+          delBtn.title = 'ลบข้อความ';
+          delBtn.setAttribute('aria-label', 'ลบข้อความ');
+          delBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+          delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeTextBox(tb.id);
+          });
+
+          // Pointer drag for moving textbox freely
+          box.addEventListener('pointerdown', (e) => {
+            if (e.target === delBtn || delBtn.contains(e.target)) return;
+            e.stopPropagation();
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startNx = tb.nx;
+            const startNy = tb.ny;
+            const boardRect = stitchBoard.getBoundingClientRect();
+            let moved = false;
+
+            function onMove(ev) {
+              const dx = ev.clientX - startX;
+              const dy = ev.clientY - startY;
+              if (!moved && Math.hypot(dx, dy) < 4) return;
+              if (!moved) {
+                moved = true;
+                box.classList.add('dragging-text');
+                if (document.activeElement === input) input.blur();
+              }
+              tb.nx = Math.max(0.02, Math.min(0.98, startNx + dx / boardRect.width));
+              tb.ny = Math.max(0.04, Math.min(0.96, startNy + dy / boardRect.height));
+              box.style.left = `${tb.nx * 100}%`;
+              box.style.top = `${tb.ny * 100}%`;
+            }
+
+            function onUp() {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              box.classList.remove('dragging-text');
+              if (!moved) {
+                input.focus();
+              }
+            }
+
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+          });
+
+          box.append(input, delBtn);
+          textLayer.appendChild(box);
+
+          if (focusId === tb.id) {
+            requestAnimationFrame(() => input.focus());
+          }
+        });
+      }
+
+      function removeTextBox(id) {
+        const idx = textBoxes.findIndex((t) => t.id === id);
+        if (idx === -1) return;
+        textBoxes.splice(idx, 1);
+        renderTextBoxes();
+        updateHeader();
+      }
+
+      // =========================================================================
+      // Image Removal & Clear All
+      // =========================================================================
       function removeImage(id) {
-        const idx = images.findIndex(i => i.id === id);
+        const idx = images.findIndex((i) => i.id === id);
         if (idx === -1) return;
         const [removed] = images.splice(idx, 1);
         removed.bitmap.close();
         URL.revokeObjectURL(removed.url);
+        if (images.length === 0) {
+          textBoxes.length = 0;
+        }
         scheduleRender();
       }
 
       function clearAll() {
+        if (images.length === 0 && textBoxes.length === 0) return;
         while (images.length > 0) {
           const item = images.pop();
           item.bitmap.close();
           URL.revokeObjectURL(item.url);
         }
+        textBoxes.length = 0;
         stitchCanvas.width = 0;
         stitchCanvas.height = 0;
+        setTextMode(false);
         scheduleRender();
+        showToast('ล้างทั้งหมดแล้ว');
       }
 
       // =========================================================================
-      // Offscreen Canvas Stitching (Transparent + Match Max Height) & Copy
+      // Offscreen Canvas Stitching (Transparent + Match Max Height + Textboxes)
       // =========================================================================
+      function drawRoundedRect(context, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        context.beginPath();
+        context.moveTo(x + radius, y);
+        context.arcTo(x + w, y, x + w, y + h, radius);
+        context.arcTo(x + w, y + h, x, y + h, radius);
+        context.arcTo(x, y + h, x, y, radius);
+        context.arcTo(x, y, x + w, y, radius);
+        context.closePath();
+      }
+
       function drawStitchedCanvas() {
         stitchCanvas.width = totalWidth;
         stitchCanvas.height = maxHeight;
-        // Always transparent background + high quality upscaling
         ctx.clearRect(0, 0, totalWidth, maxHeight);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
 
+        // 1. Draw all images scaled proportionally to maxHeight
         let offsetX = 0;
         for (let i = 0; i < images.length; i++) {
           const item = images[i];
           ctx.drawImage(item.bitmap, offsetX, 0, item.scaledWidth, maxHeight);
           offsetX += item.scaledWidth;
+        }
+
+        // 2. Draw all non-empty textboxes at full output resolution
+        if (textBoxes.length > 0 && displayScale > 0) {
+          const previewFont = getPreviewFontSize();
+          const fontSize = Math.round(previewFont / displayScale);
+          const lineHeight = Math.round(fontSize * 1.3);
+          const padY = Math.round(fontSize * 0.35);
+          const padX = Math.round(fontSize * 0.65);
+          const radius = Math.round(8 / displayScale);
+          const borderW = Math.max(1, Math.round(1 / displayScale));
+
+          ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          textBoxes.forEach((tb) => {
+            const raw = (tb.text || '').trim();
+            if (!raw) return;
+
+            const lines = raw.split(/\r?\n/);
+            let maxLineW = 0;
+            for (let i = 0; i < lines.length; i++) {
+              const w = ctx.measureText(lines[i]).width;
+              if (w > maxLineW) maxLineW = w;
+            }
+
+            const boxW = maxLineW + padX * 2;
+            const boxH = lines.length * lineHeight + padY * 2;
+            const cx = tb.nx * totalWidth;
+            const cy = tb.ny * maxHeight;
+            const bx = cx - boxW / 2;
+            const by = cy - boxH / 2;
+
+            // High-contrast translucent dark pill background
+            drawRoundedRect(ctx, bx, by, boxW, boxH, radius);
+            ctx.fillStyle = 'rgba(18, 18, 20, 0.88)';
+            ctx.fill();
+            ctx.lineWidth = borderW;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+            ctx.stroke();
+
+            // Crisp white text
+            ctx.fillStyle = '#ffffff';
+            const firstLineY = by + padY + lineHeight / 2;
+            for (let i = 0; i < lines.length; i++) {
+              ctx.fillText(lines[i], cx, firstLineY + i * lineHeight);
+            }
+          });
         }
       }
 
@@ -856,10 +1309,6 @@
         });
       }
 
-      /**
-       * Fallback copy using document.execCommand('copy') with a temporary <img>
-       * for sandboxed iframes where navigator.clipboard.write() is blocked.
-       */
       function copyFallbackExecCommand() {
         try {
           const dataUrl = stitchCanvas.toDataURL('image/png');
@@ -894,7 +1343,6 @@
         if (images.length === 0) return;
         drawStitchedCanvas();
 
-        // If Clipboard API was previously blocked in this iframe, use fallback directly
         if (clipboardApiBlocked || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
           const ok = copyFallbackExecCommand();
           showToast(ok ? 'คัดลอกภาพแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
@@ -906,14 +1354,12 @@
           await navigator.clipboard.write([item]);
           showToast('คัดลอกภาพแล้ว');
         } catch (err) {
-          // Handle iframe Permissions-Policy NotAllowedError silently via fallback
           if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
             clipboardApiBlocked = true;
             const ok = copyFallbackExecCommand();
             showToast(ok ? 'คัดลอกภาพแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
             return;
           }
-          // Secondary attempt: resolve blob first then write
           try {
             const blob = await canvasToPngBlob();
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -936,7 +1382,9 @@
           fileInput.click();
         }
       });
+
       addBtn.addEventListener('click', () => fileInput.click());
+      textModeBtn.addEventListener('click', () => setTextMode(!textMode));
       clearBtn.addEventListener('click', clearAll);
       copyBtn.addEventListener('click', copyStitchedImage);
 
@@ -947,9 +1395,16 @@
         }
       });
 
+      // Click on board in Textbox Mode to place a new textbox
+      stitchBoard.addEventListener('click', (e) => {
+        if (!textMode) return;
+        if (e.target.closest('.text-box') || e.target.closest('.item-delete')) return;
+        createTextBoxAt(e.clientX, e.clientY);
+      });
+
       // Global Drag & Drop for external files
       function isExternalFileDrag(e) {
-        return !draggingId && e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+        return !isPointerReordering && e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
       }
 
       window.addEventListener('dragenter', (e) => {
@@ -983,6 +1438,7 @@
 
       // Paste from Clipboard (Ctrl+V / Cmd+V)
       window.addEventListener('paste', (e) => {
+        if (isTypingInField()) return;
         const items = e.clipboardData && e.clipboardData.items;
         if (!items) return;
         const files = [];
@@ -998,23 +1454,57 @@
         }
       });
 
-      // Copy Shortcut (Ctrl+C / Cmd+C)
+      // Keyboard Shortcuts: Ctrl/Cmd+C (Copy), T (Textbox Mode), Delete/Backspace (Clear All), Esc (Exit Text Mode)
       window.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        const typing = isTypingInField();
+
+        // Copy shortcut
+        if ((e.ctrlKey || e.metaKey) && e.code === 'KeyC') {
+          if (typing) return;
           const sel = window.getSelection();
           if (sel && sel.toString().length > 0) return;
           if (images.length > 0) {
             e.preventDefault();
             copyStitchedImage();
           }
+          return;
+        }
+
+        if (typing) return;
+
+        // Toggle Textbox Mode (supports Thai & English keyboard layouts)
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyT') {
+          if (images.length > 0) {
+            e.preventDefault();
+            setTextMode(!textMode);
+          }
+          return;
+        }
+
+        // Exit Textbox Mode
+        if (e.key === 'Escape' && textMode) {
+          e.preventDefault();
+          setTextMode(false);
+          return;
+        }
+
+        // Clear all on Delete or Backspace
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (images.length > 0 || textBoxes.length > 0) {
+            e.preventDefault();
+            clearAll();
+          }
         }
       });
 
-      // Keep display scale responsive on window resize
+      // Responsive rescale on window resize
       window.addEventListener('resize', () => {
-        if (images.length > 0) renderBoard();
+        if (images.length > 0) {
+          renderBoard();
+          renderTextBoxes();
+        }
       });
     })();
   </script>
-</body>
-</html>
+
+</body></html>
