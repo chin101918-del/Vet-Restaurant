@@ -670,8 +670,14 @@
         totalWidth = 0;
         maxHeight = 0;
         for (let i = 0; i < images.length; i++) {
-          totalWidth += images[i].width;
           if (images[i].height > maxHeight) maxHeight = images[i].height;
+        }
+        for (let i = 0; i < images.length; i++) {
+          const item = images[i];
+          item.scaledWidth = maxHeight > 0
+            ? Math.round(item.width * (maxHeight / item.height))
+            : item.width;
+          totalWidth += item.scaledWidth;
         }
       }
 
@@ -693,8 +699,9 @@
         if (!hasImages) return;
 
         const scale = computeDisplayScale();
+        const displayHeight = Math.max(1, Math.round(maxHeight * scale));
         stitchBoard.style.width = `${Math.max(1, Math.round(totalWidth * scale))}px`;
-        stitchBoard.style.height = `${Math.max(1, Math.round(maxHeight * scale))}px`;
+        stitchBoard.style.height = `${displayHeight}px`;
 
         const frag = document.createDocumentFragment();
 
@@ -703,8 +710,8 @@
           tile.className = 'stitch-item';
           tile.draggable = true;
           tile.dataset.id = item.id;
-          tile.style.width = `${Math.max(1, item.width * scale)}px`;
-          tile.style.height = `${Math.max(1, item.height * scale)}px`;
+          tile.style.width = `${Math.max(1, item.scaledWidth * scale)}px`;
+          tile.style.height = `${displayHeight}px`;
 
           const img = document.createElement('img');
           img.src = item.url;
@@ -822,20 +829,21 @@
       }
 
       // =========================================================================
-      // Offscreen Canvas Stitching (Transparent + Vertical Center) & Copy
+      // Offscreen Canvas Stitching (Transparent + Match Max Height) & Copy
       // =========================================================================
       function drawStitchedCanvas() {
         stitchCanvas.width = totalWidth;
         stitchCanvas.height = maxHeight;
-        // Always transparent background
+        // Always transparent background + high quality upscaling
         ctx.clearRect(0, 0, totalWidth, maxHeight);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
 
         let offsetX = 0;
         for (let i = 0; i < images.length; i++) {
           const item = images[i];
-          const offsetY = Math.round((maxHeight - item.height) / 2);
-          ctx.drawImage(item.bitmap, offsetX, offsetY);
-          offsetX += item.width;
+          ctx.drawImage(item.bitmap, offsetX, 0, item.scaledWidth, maxHeight);
+          offsetX += item.scaledWidth;
         }
       }
 
@@ -889,31 +897,31 @@
         // If Clipboard API was previously blocked in this iframe, use fallback directly
         if (clipboardApiBlocked || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
           const ok = copyFallbackExecCommand();
-          showToast(ok ? 'คัดลอกแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
+          showToast(ok ? 'คัดลอกภาพแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
           return;
         }
 
         try {
           const item = new ClipboardItem({ 'image/png': canvasToPngBlob() });
           await navigator.clipboard.write([item]);
-          showToast('คัดลอกแล้ว');
+          showToast('คัดลอกภาพแล้ว');
         } catch (err) {
           // Handle iframe Permissions-Policy NotAllowedError silently via fallback
           if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
             clipboardApiBlocked = true;
             const ok = copyFallbackExecCommand();
-            showToast(ok ? 'คัดลอกแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
+            showToast(ok ? 'คัดลอกภาพแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
             return;
           }
           // Secondary attempt: resolve blob first then write
           try {
             const blob = await canvasToPngBlob();
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-            showToast('คัดลอกแล้ว');
+            showToast('คัดลอกภาพแล้ว');
           } catch {
             clipboardApiBlocked = true;
             const ok = copyFallbackExecCommand();
-            showToast(ok ? 'คัดลอกแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
+            showToast(ok ? 'คัดลอกภาพแล้ว' : 'ไม่สามารถคัดลอกได้ในหน้าต่างนี้');
           }
         }
       }
