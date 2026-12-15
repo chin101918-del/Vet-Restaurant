@@ -2,7 +2,8 @@
 <html lang="th"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ต่อภาพแนวนอน — Minimal Horizontal Stitcher</title>
+  <title>Horizon</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111111'/%3E%3Cg transform='translate(4,4)' fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='8' height='14' rx='1.5'/%3E%3Crect x='14' y='5' width='8' height='14' rx='1.5'/%3E%3Cpath d='M10 12h4'/%3E%3C/g%3E%3C/svg%3E">
   <style>
     /* ==========================================================================
        Design Tokens — Ultra-Minimal Monochrome (Auto Light / Dark)
@@ -647,7 +648,7 @@
           <span>T</span>
         </button>
 
-        <button class="btn btn-ghost hidden" id="clearBtn" type="button" title="ล้างทั้งหมด (Delete)">ล้าง</button>
+        <button class="btn btn-ghost hidden" id="clearBtn" type="button" title="ล้างทั้งหมด (D / Delete)">ล้าง</button>
 
         <button class="btn btn-primary" id="copyBtn" type="button" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -791,7 +792,7 @@
         if (textMode) {
           workspaceHint.textContent = 'คลิกบนภาพเพื่อวางข้อความ • กด Esc หรือ T เพื่อออกจากโหมดข้อความ';
         } else {
-          workspaceHint.textContent = 'ลากภาพสลับลำดับ • กด T เพิ่มข้อความ • กด Delete ล้างทั้งหมด';
+          workspaceHint.textContent = 'ลากภาพสลับลำดับ • กด T เพิ่มข้อความ • กด D หรือ Delete ล้างทั้งหมด';
         }
       }
 
@@ -937,7 +938,7 @@
         clearBtn.classList.toggle('hidden', !hasAny);
 
         if (hasImages) {
-          metaInfo.innerHTML = `<strong>${totalWidth.toLocaleString()} × ${maxHeight.toLocaleString()} px</strong> &nbsp;·&nbsp; ${images.length} ภาพ`;
+          metaInfo.innerHTML = `<strong>${totalWidth.toLocaleString()} × ${maxHeight.toLocaleString()} px</strong>  ·  ${images.length} ภาพ`;
         } else {
           metaInfo.textContent = 'ต่อภาพแนวนอน';
         }
@@ -1465,7 +1466,7 @@
         }
       });
 
-      // Keyboard Shortcuts: Ctrl/Cmd+C (Copy), T (Textbox Mode), Delete/Backspace (Clear All), Esc (Exit Text Mode)
+      // Keyboard Shortcuts: Ctrl/Cmd+C (Copy), T (Textbox Mode), D/Delete/Backspace (Clear All), Esc (Exit Text Mode)
       window.addEventListener('keydown', (e) => {
         const typing = isTypingInField();
 
@@ -1499,8 +1500,12 @@
           return;
         }
 
-        // Clear all on Delete or Backspace
-        if (e.key === 'Delete' || e.key === 'Backspace') {
+        // Clear all on D, Delete, or Backspace (supports Thai & English keyboard layouts)
+        if (
+          e.key === 'Delete' ||
+          e.key === 'Backspace' ||
+          (!e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyD')
+        ) {
           if (images.length > 0 || textBoxes.length > 0) {
             e.preventDefault();
             clearAll();
