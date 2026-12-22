@@ -257,6 +257,7 @@
     #ticketOverlay { position: fixed; inset: 0; z-index: 9998; overflow: hidden; background: #EA580C; }
     .vx-tk { position: absolute; left: 50%; top: 200px; width: 270px; margin-left: -135px; }
     .vx-paper { box-sizing: border-box; padding: 26px 24px 30px; background: #FFFDF8; color: #33353F; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom/16px 8px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom/16px 8px repeat-x; }
+    .vx-rec { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px 0 0; border: 1.5px solid #FDBA74; border-radius: 14px; background: #FFF7ED; color: #9A3412; font-weight: 700; font-size: 16px; overflow: hidden; } .vx-rec:active { transform: scale(.97); } .vx-rec img { width: 48px; height: 100%; object-fit: cover; flex: 0 0 auto; } .vx-rec span { flex: 1; min-width: 0; text-align: center; line-height: 1.15; } .vx-rec:not(:has(img)) { padding: 0 8px; }
     #bs-desc p { margin: 0 0 6px; }
     #bs-desc .vx-drow { display: flex; gap: 12px; margin: 0; padding: 8px 0; border-top: 1px solid #F0F1F3; } #bs-desc .vx-drow b { flex: 0 0 96px; font-weight: 700; color: #374151; } #bs-desc .vx-drow span { flex: 1; min-width: 0; }
     #bs-desc .vx-dwarn { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; margin: 4px 0 8px; border-radius: 12px; background: #FEF2F2; color: #B91C1C; font-weight: 600; } #bs-desc .vx-dwarn svg { flex: 0 0 auto; margin-top: 2px; }
@@ -667,8 +668,8 @@ let DISCOUNT_DISPLAY = 'None';
 
 const RECOMMEND_CONFIG = [ // แนะนำเพิ่มในตะกร้า
     { keyword: 'น้ำ', imageUrl: 'https://res.cloudinary.com/dsrxsg4ou/image/upload/v1765032204/%E0%B8%99%E0%B9%89%E0%B8%B3_exeued.jpg', targetId: 'category-น้ำ' },
-    { keyword: 'ข้าว', imageUrl: 'https://res.cloudinary.com/dsrxsg4ou/image/upload/v1765286192/LINE_ALBUM_Gas_V.2_251209_9_wweqd6.jpg', targetId: 'category-ข้าว' },
-    { keyword: 'โอ้เอ๋ว', imageUrl: 'https://res.cloudinary.com/dsrxsg4ou/image/upload/v1765286217/LINE_ALBUM_Gas_V.2_251209_50_axlevl.jpg', targetId: 'category-โอ้เอ๋ว' }
+    { keyword: 'โอ้เอ๋ว', imageUrl: 'https://res.cloudinary.com/dsrxsg4ou/image/upload/v1765286217/LINE_ALBUM_Gas_V.2_251209_50_axlevl.jpg', targetId: 'category-โอ้เอ๋ว' },
+    { keyword: 'ข้าว', imageUrl: 'https://res.cloudinary.com/dsrxsg4ou/image/upload/v1765286192/LINE_ALBUM_Gas_V.2_251209_9_wweqd6.jpg', targetId: 'category-ข้าว' }
 ];
 
 // placeholder แบบ SVG inline (data URI) แทนการยิง network ไปที่ via.placeholder.com ที่ทำให้โหลดช้า/ไม่เสถียร
@@ -713,7 +714,7 @@ const translations = {
     "cart_header": { th: "ตะกร้าของฉัน", en: "My cart", cn: "我的购物车" },
     "cart_subtitle": { th: "เช็คก่อนกดสั่ง", en: "Please review your order", cn: "请在下单前核对" },
     "cart_empty_state": { th: "ยังไม่มีรายการ", en: "Nothing here yet", cn: "还没有菜品" },
-    "recommend_header": { th: "รับอะไรเพิ่มไหม", en: "Anything else?", cn: "还要加点什么吗？" },
+    "recommend_header": { th: "อย่าลืมสั่ง", en: "Don't forget", cn: "别忘了点" },
     "subtotal": { th: "รวม", en: "Subtotal", cn: "小计" },
     "discount_label": { th: "ส่วนลด", en: "Discount", cn: "折扣" },
     "discount_exclusion_notice": { th: "ไม่รวมเครื่องดื่ม", en: "Drinks excluded", cn: "不含饮料" },
@@ -2241,10 +2242,10 @@ function renderCart() {
 
     if (cart.length) {
         const needStarter = cart.some(c => flatMenu[c.itemKey] && isStarterLocked(flatMenu[c.itemKey]));
-        const recs = STAFF_ROLE === 'customer' ? getMissingRecommendations() : [];
+        const recs = getMissingRecommendations();
         footer.innerHTML = `
-            ${recs.length ? `<div class="mb-3"><div class="text-sm font-semibold text-gray-600 mb-2">${esc(t('recommend_header'))}</div><div class="flex gap-2 overflow-x-auto no-scrollbar">${recs.map((s, i) => `
-                <button type="button" class="js-rec flex-1 flex items-center gap-2 h-12 pr-3 bg-white border border-gray-200 rounded-xl overflow-hidden text-sm font-semibold text-gray-800 whitespace-nowrap" data-i="${i}" style="min-width:104px"><img src="${esc(s.imageUrl)}" alt="" loading="lazy" class="w-11 h-12 object-cover flex-shrink-0">${esc(categoryName(s.keyword))}</button>`).join('')}</div></div>` : ''}
+            ${recs.length ? `<div class="mb-3"><div class="text-base font-bold text-gray-800 mb-2">${esc(t('recommend_header'))}</div><div class="flex gap-2">${recs.map((s, i) => `
+                <button type="button" class="js-rec vx-rec" data-i="${i}"><img src="${esc(s.imageUrl)}" alt="" onerror="this.remove()"><span>${esc(categoryName(s.keyword))}</span></button>`).join('')}</div></div>` : ''}
             ${sum.discount > 0 ? `<div class="flex justify-between text-gray-600 text-base"><span>${esc(t('subtotal'))}</span><span>${money(sum.gross)}</span></div>
                 <div class="flex justify-between text-red-700 text-base"><span>${esc(t('discount_label'))} ${DISCOUNT_DISPLAY}${sum.excluded ? ` <span class="text-gray-600 text-sm">(${esc(t('discount_exclusion_notice'))})</span>` : ''}</span><span>-${money(sum.discount)}</span></div>` : ''}
             <div class="flex justify-between items-end mb-4 pt-2 mt-2 border-t border-dashed border-gray-300"><span class="text-gray-700 font-medium text-lg">${esc(t('total_net'))}</span><span class="text-3xl font-bold text-orange-600 leading-none">${money(sum.net)}</span></div>
@@ -2287,9 +2288,9 @@ function updateSmartCartBar() {
     document.body.classList.toggle('has-cart', show);
 }
 
+// ปุ่มลัดในตะกร้า: ซุ้มที่ยังไม่มีในตะกร้านี้ และโหมดนี้สั่งได้ (กลับบ้านไม่มีน้ำ/โอ้เอ๋ว)
 function getMissingRecommendations() {
     const present = new Set(cart.map(c => flatMenu[c.itemKey] && flatMenu[c.itemKey].station));
-    Object.keys(hadCount).forEach(k => { if (flatMenu[k]) present.add(flatMenu[k].station); }); // สั่งไปแล้วก็ไม่ต้องถามซ้ำ
     return RECOMMEND_CONFIG.filter(conf => !present.has(conf.keyword) && menuData.some(c => c.name.th === conf.keyword && c.items.some(isOrderableItem)));
 }
 
