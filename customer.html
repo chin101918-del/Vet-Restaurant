@@ -448,7 +448,7 @@
                 <button type="button" onclick="closeHistorySheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
             </div>
             <div id="historyProgress" class="mt-2 vx-hide">
-                <div class="flex justify-between text-base font-semibold"><span id="historyCooking" class="text-orange-700"></span><span id="historyServed" class="text-green-800"></span></div>
+                <div class="flex justify-between text-base font-semibold"><span id="historyServed" class="text-green-800"></span><span id="historyCooking" class="text-orange-700"></span></div>
                 <div id="historySegs" class="vx-segs big" aria-hidden="true"></div>
             </div>
         </div>
@@ -1467,7 +1467,7 @@ function renderOrderStrip() {
     el.classList.toggle('is-done', !!done);
     document.getElementById('stripCook').classList.toggle('vx-hide', !!done);
     document.getElementById('stripDone').classList.toggle('vx-hide', !done);
-    document.getElementById('stripText').textContent = _flash ? _flash.text : p.left ? `${t('cooking')} ${p.left} · ${t('served')} ${p.served}` : t('all_served');
+    document.getElementById('stripText').textContent = _flash ? _flash.text : p.left ? `${t('served')} ${p.served} · ${t('cooking')} ${p.left}` : t('all_served');
     document.getElementById('stripSegs').innerHTML = segmentsHTML(p);
 }
 
