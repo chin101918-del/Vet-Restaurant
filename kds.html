@@ -118,7 +118,7 @@ async function loadOrders() {
     const seq = ++loadSeq;
     const { data, error } = await sb.from('order_items')
         .select('id, order_id, menu_id, item_name_th, quantity, option, note, is_takehome, created_at, orders!inner(table_id, order_type, th_code, staff_name, note, sessions(pax, discount))')
-        .eq('kds_station', STATION).eq('status', 'pending').gte('created_at', VT.dayStart()).order('created_at');
+        .eq('kds_station', STATION).eq('status', 'pending').gte('created_at', VT.dayStart()).order('created_at').order('id');
     if (seq !== loadSeq) return;
     if (error) { VT.fail('โหลดออเดอร์ไม่สำเร็จ', error); return; }
     const map = new Map();
@@ -126,10 +126,11 @@ async function loadOrders() {
         const o = i.orders;
         if (!map.has(i.order_id)) map.set(i.order_id, { id: i.order_id, at: i.created_at, type: o.order_type, ...describe(o), rows: new Map() });
         const t = map.get(i.order_id), k = [i.item_name_th, i.option || '', i.note || '', i.is_takehome].join('¦');
-        if (!t.rows.has(k)) t.rows.set(k, { k: i.order_id + '¦' + k, menuId: i.menu_id, name: i.item_name_th, option: i.option, note: i.note, box: i.is_takehome && o.order_type !== 'takehome', qty: 0, ids: [] });
-        const r = t.rows.get(k); r.qty += i.quantity || 1; r.ids.push(i.id);
+        // แถวละ 1 จาน เสิร์ฟจานที่เสร็จก่อนได้เลย จานเหมือนกันเรียงติดกัน
+        if (!t.rows.has(k)) t.rows.set(k, []);
+        t.rows.get(k).push({ k: i.id, menuId: i.menu_id, name: i.item_name_th, option: i.option, note: i.note, box: i.is_takehome && o.order_type !== 'takehome', qty: i.quantity || 1, ids: [i.id] });
     });
-    orders = [...map.values()].map(t => ({ ...t, rows: [...t.rows.values()] }));
+    orders = [...map.values()].map(t => ({ ...t, rows: [...t.rows.values()].flat() }));
     const fresh = seen ? orders.filter(o => !seen.has(o.id)).map(o => o.id) : [];
     seen = new Set([...(seen || []), ...orders.map(o => o.id)]);
     fresh.forEach(id => { newOrders.add(id); setTimeout(() => { newOrders.delete(id); render(); }, 20000); });
