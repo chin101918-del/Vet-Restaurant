@@ -120,7 +120,7 @@ function editMenu(id, keep) {
     bindImg('mI');
     let st = m.status;
     $('mSt').onclick = e => { const b = e.target.closest('button'); if (b) { st = b.dataset.s; $('mSt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } };
-    const collect = () => { const s = stations.find(x => String(x.id) === $('mS').value); return { item_th: val('mTh'), item_en: orNull('mEn'), item_cn: orNull('mCn'), price: parseFloat(val('mP')), new_price: parseFloat(val('mN')) || null, ...(s ? { station_th: s.station_th, station_en: s.station_en, station_cn: s.station_cn, cat_image: s.cat_image, kds_station: s.station_th } : {}), allow_takehome: isOn('mBox'), image_url: orNull('mI'), desc_th: orNull('mD'), desc_en: orNull('mDe'), desc_cn: orNull('mDc'), status: st }; };
+    const collect = () => { const s = stations.find(x => String(x.id) === $('mS').value); return { item_th: val('mTh'), item_en: orNull('mEn'), item_cn: orNull('mCn'), price: parseFloat(val('mP')), new_price: parseFloat(val('mN')) || null, ...(s ? { station_th: s.station_th, station_en: s.station_en, station_cn: s.station_cn, cat_image: s.cat_image } : {}), allow_takehome: isOn('mBox'), image_url: orNull('mI'), desc_th: orNull('mD'), desc_en: orNull('mDe'), desc_cn: orNull('mDc'), status: st }; };
     $('mNew').onclick = () => { const cur = { ...m, ...collect() }; editStation(null, '', s => { cur.station_th = s.station_th; editMenu(id, cur); }); };
     d.querySelector('[data-ok]').onclick = e => run(e.currentTarget, async () => {
         const p = collect();
@@ -148,7 +148,7 @@ function editStation(id, preset = '', done) {
         let saved;
         if (id) {
             saved = must(await sb.from('stations').update(p).eq('id', id).select().single());
-            must(await sb.from('menus').update({ ...p, kds_station: p.station_th }).eq('station_th', s.station_th));
+            must(await sb.from('menus').update(p).eq('station_th', s.station_th));
             if (p.station_th !== s.station_th) must(await sb.from('option_items').update({ station_th: p.station_th }).eq('station_th', s.station_th));
         } else saved = must(await sb.from('stations').insert([{ ...p, is_active: true, sort_order: Math.max(0, ...stations.map(x => x.sort_order || 0)) + 10 }]).select().single());
         VT.closeDrawer(); await load(); if (done) done(saved);
