@@ -287,11 +287,13 @@ let channel = 'tables', tables = [], sessions = [], floorItems = [], thOrders = 
 const news = { tables: 0, staff: 0, takehome: 0 };
 try { thView = localStorage.getItem('vetres_thview') || 'queue'; } catch (_) {}
 const CH = { tables: ['โต๊ะ', 'grid'], staff: ['พนักงาน', 'users'], takehome: ['กลับบ้าน', 'bag'] };
-const REAL = ['D', 'A', 'B', 'C', 'W', 'X', 'Y'];
+const ROWS = ['D', 'A', 'B', 'C', 'Y', 'X'], REAL = [...ROWS, 'W'];
+const isReal = t => !['TH', 'STAFF'].includes(t.id) && t.is_active !== false;
+const rowZones = () => [...ROWS, ...[...new Set(tables.filter(isReal).map(t => t.zone))].filter(z => !REAL.includes(z)).sort()]; // โซนที่เพิ่มใหม่ในหน้า admin ต่อท้าย
 
 function go(c) { channel = c; news[c] = 0; scrollTo(0, 0); render(); }
 function render() {
-    const real = tables.filter(t => REAL.includes(t.zone) && t.is_active !== false), occ = real.filter(t => t.status === 'occupied').length;
+    const real = tables.filter(isReal), occ = real.filter(t => t.status === 'occupied').length;
     const n = { tables: occ, staff: staffOrders.length, takehome: thOrders.length }, ready = readyItems().length;
     $('dock').innerHTML = Object.entries(CH).map(([k, [l, i]]) => `<button type="button" aria-current="${k === channel ? 'page' : 'false'}" onclick="go('${k}')">${ic(i, 21)}<span>${l}</span><span class="n mono" style="font-size:14px;opacity:.75">${n[k]}</span>${news[k] && k !== channel ? `<span class="bdg" aria-label="ออเดอร์ใหม่ ${news[k]}">${news[k]}</span>` : ''}${k === 'takehome' && ready ? `<span class="bdg g" aria-label="รอรับ ${ready} จาน">${ready}</span>` : ''}</button>`).join('');
     const b = v => `<b class="mono" style="color:var(--ink);font-size:17px">${v}</b>`;
@@ -316,7 +318,7 @@ async function loadTables() {
 function renderFloor() {
     const byZone = z => tables.filter(t => t.zone === z && t.is_active !== false), s = seen();
     const zone = (z, v) => { const l = byZone(z); return l.length ? `<div class="zone ${v ? 'v' : ''}">${l.map(t => tableHtml(t, s)).join('')}</div>` : ''; };
-    $('view').innerHTML = tables.length ? `<div class="floor" id="floor"><div>${['D', 'A', 'B', 'C', 'Y', 'X'].map(z => zone(z)).join('')}</div>${byZone('W').length ? `<div>${zone('W', true)}</div>` : ''}</div>` : VT.loading;
+    $('view').innerHTML = tables.length ? `<div class="floor" id="floor"><div>${rowZones().map(z => zone(z)).join('')}</div>${byZone('W').length ? `<div>${zone('W', true)}</div>` : ''}</div>` : VT.loading;
     fitFloor();
 }
 function tableHtml(t, seenMap) {
@@ -330,7 +332,7 @@ function tableHtml(t, seenMap) {
 }
 function fitFloor() {
     const f = $('floor'); if (!f) return;
-    const n = z => tables.filter(t => t.zone === z && t.is_active !== false).length, rows = ['D', 'A', 'B', 'C', 'Y', 'X'].map(n).filter(Boolean), w = n('W');
+    const n = z => tables.filter(t => t.zone === z && t.is_active !== false).length, rows = rowZones().map(n).filter(Boolean), w = n('W');
     const W = $('view').clientWidth - 40, H = innerHeight - 200, span = k => k * 1.2 - .2 + .36;
     const land = Math.min(W / (span(Math.max(...rows)) + (w ? 2.3 : 0)), H / Math.max(rows.length * 1.66 - .3, span(w || 1)));
     const port = Math.min(W / span(Math.max(...rows, w)), H / ((rows.length + (w ? 1 : 0)) * 1.66 - .3));
@@ -392,7 +394,7 @@ async function moveTable(from, to) {
     VT.closeDrawer(); VT.toast(`ย้ายมาโต๊ะ <b>${esc(to)}</b> แล้ว`); loadTables();
 }
 function openMove() {
-    const from = cur.table, free = tables.filter(t => t.status === 'available' && REAL.includes(t.zone) && t.is_active !== false);
+    const from = cur.table, free = tables.filter(t => t.status === 'available' && isReal(t));
     const w = VT.dialog({ title: `ย้ายโต๊ะ ${from}`, sub: 'เลือกโต๊ะว่าง', width: 560, body: free.length ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;--s:60px">${free.map(t => `<button type="button" class="tbl" data-t="${t.id}">${t.id}</button>`).join('')}</div>` : '<p class="t-dim" style="padding:24px 0">ไม่มีโต๊ะว่างตอนนี้</p>' });
     w.onclick = e => { const b = e.target.closest('.tbl'); if (b) { VT.closeDialog(); moveTable(from, b.dataset.t); } else if (e.target === w) VT.closeDialog(); };
 }
@@ -447,7 +449,7 @@ function editRow(g, after = loadOrder, type = 'dine_in') {
         if (st !== g.status) Object.assign(patch, { status: st, served_at: st === 'served' ? now : null, cancelled_at: st === 'cancel' ? now : null, cancelled_by: st === 'cancel' ? 'staff' : null });
         if (box !== !!g.takehome_surcharge) Object.assign(patch, { is_takehome: box, takehome_surcharge: box, total_price: Number(g.total_price) + (box ? BOX_FEE : -BOX_FEE), picked_at: null });
         const { error } = await sb.from('order_items').update(patch).in('id', g.ids.slice(0, n));
-        if (error) { VT.fail('บันทึกไม่สำเร็จ', error); return; }
+        if (error) { VT.fail('บันทึกไม่สำเร็จ', error); w.querySelector('[data-ok]').disabled = false; return; }
         VT.closeDialog(); VT.toast('บันทึกแล้ว'); after();
     };
 }
@@ -473,11 +475,23 @@ function changeDiscount(kind, id, now) {
 }
 
 // ═══ เช็คบิล ═══
+// ก่อนปิดบิล: ดึงรายการล่าสุด ถ้ายอดไม่ตรงกับที่โชว์ (มีออเดอร์เข้ามาแทรก/ครัวยกเลิกจาน) ไม่ปิด ให้ดูยอดใหม่ก่อน
+async function sameBill(query, pct, net) {
+    const now = must(await query), b = bill(now, pct).net;
+    if (b === net) return now;
+    VT.closeDialog(); VT.toast(`ยอดเพิ่งเปลี่ยนเป็น <b>${baht(b, 1)}</b> เช็กรายการแล้วกดเช็คบิลอีกครั้ง`, { bad: true });
+    return null;
+}
 async function checkBill() {
     const c = cur, wait = (c.items || []).filter(i => i.status === 'pending');
     if (wait.length && !await VT.ask({ title: `ยังไม่เสิร์ฟ ${wait.length} จาน`, sub: `โต๊ะ ${c.table}`, text: `${group(wait).slice(0, 5).map(g => `${esc(g.item_name_th)}${g.qty > 1 ? ` ×${g.qty}` : ''}`).join('<br>')}<br><br>เช็คบิลต่อ ระบบจะนับว่าเสิร์ฟแล้ว`, yes: 'เช็คบิลต่อ', no: 'กลับไปดู' })) return;
-    payDialog({ title: `โต๊ะ ${c.table}`, net: bill(c.items, c.s.discount).net, run: async (pay, print) => {
-        if (print) await printReceiptFull([...c.items].reverse().filter(i => i.status !== 'cancel'), c.s, c.table).catch(() => false);
+    const net = bill(c.items, c.s.discount).net;
+    payDialog({ title: `โต๊ะ ${c.table}`, net, run: async (pay, print) => {
+        const s = must(await sb.from('sessions').select('discount').eq('id', c.s.id).single());
+        const items = await sameBill(sb.from('order_items').select('*').eq('session_token', c.s.token).order('created_at', { ascending: false }), s.discount, net);
+        if (!items) { c.s.discount = s.discount; if (cur) loadOrder(); return false; }
+        const wait = items.filter(i => i.status === 'pending');
+        if (print) await printReceiptFull([...items].reverse().filter(i => i.status !== 'cancel'), c.s, c.table).catch(() => false);
         if (wait.length) must(await sb.from('order_items').update({ status: 'served', served_at: new Date().toISOString(), cancelled_by: 'staff' }).in('id', wait.map(i => i.id)));
         must(await sb.from('sessions').update({ payment_method: pay }).eq('id', c.s.id));
         if (must(await sb.rpc('close_bill', { p_session_id: c.s.id })) !== true) throw new Error('ปิดบิลไม่สำเร็จ');
@@ -490,7 +504,7 @@ function payDialog({ title, net, run }) {
     w.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (b) { pay = b.dataset.p; w.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); } };
     w.querySelector('[data-ok]').onclick = async e => {
         const b = e.currentTarget; b.disabled = true; b.textContent = 'กำลังปิดบิล';
-        try { await run(pay, $('prt').checked); VT.closeDialog(); paidStamp(title, net, pay); }
+        try { if (await run(pay, $('prt').checked) === false) return; VT.closeDialog(); paidStamp(title, net, pay); }
         catch (err) { b.disabled = false; b.textContent = 'ยืนยันเช็คบิล'; VT.fail('เช็คบิลไม่สำเร็จ', err); }
     };
 }
@@ -525,8 +539,12 @@ function editStaff(n, k) { editRow(group(staffOrders[n].order_items)[k], loadSta
 async function payStaff(n) {
     const o = staffOrders[n], f = staffInfo(o), wait = o.order_items.filter(i => i.status === 'pending');
     if (wait.length && !await VT.ask({ title: `ยังไม่เสร็จ ${wait.length} จาน`, sub: esc(f.name), text: `${group(wait).map(g => esc(g.item_name_th)).join(', ')}<br><br>เช็คบิลต่อ ระบบจะนับว่าเสิร์ฟแล้ว`, yes: 'เช็คบิลต่อ', no: 'กลับไปดู' })) return;
-    payDialog({ title: f.name, net: bill(o.order_items, 10).net, run: async (pay, print) => {
-        if (print) await printReceiptFull(o.order_items.filter(i => i.status !== 'cancel'), { pax: 1, discount: 10 }, f.name).catch(() => false);
+    const net = bill(o.order_items, 10).net;
+    payDialog({ title: f.name, net, run: async (pay, print) => {
+        const items = await sameBill(sb.from('order_items').select('*').eq('order_id', o.id).order('created_at'), 10, net);
+        if (!items) { loadStaff(); return false; }
+        const wait = items.filter(i => i.status === 'pending');
+        if (print) await printReceiptFull(items.filter(i => i.status !== 'cancel'), { pax: 1, discount: 10 }, f.name).catch(() => false);
         if (wait.length) must(await sb.from('order_items').update({ status: 'served', served_at: new Date().toISOString() }).in('id', wait.map(i => i.id)));
         if (o.session_id) must(await sb.from('sessions').update({ payment_method: pay }).eq('id', o.session_id));
         must(await sb.from('orders').update({ status: 'served', payment_method: pay }).eq('id', o.id));

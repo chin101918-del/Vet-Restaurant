@@ -320,8 +320,8 @@ function quickMenu(it) {
         const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a; if (!a) return;
         VT.closePop();
         if (a === 'stock') stockDialog(m.id);
-        if (a === 'out') setMenuStatus(m.id, on('หมด') ? 'ปกติ' : 'หมด', true);
-        if (a === 'slow') setMenuStatus(m.id, on('15m') ? 'ปกติ' : '15m', true);
+        if (a === 'out') setMenuStatus(m.id, on('หมด') ? labelWas.get(m.id) || 'ปกติ' : 'หมด', true);
+        if (a === 'slow') setMenuStatus(m.id, on('15m') ? labelWas.get(m.id) || 'ปกติ' : '15m', true);
         if (a === 'mark') { highlight = highlight === f.r.name ? null : f.r.name; render(); }
         if (a === 'cancel') cancelRow(f);
     };
@@ -329,6 +329,7 @@ function quickMenu(it) {
 function renderBatch() {
     let el = $('batch');
     if (highlight) document.body.dataset.nav = 1; else delete document.body.dataset.nav;
+    if ($('vtToast')) $('vtToast').classList.toggle('up', !!highlight); // ไม่ให้แถบแจ้งเตือนทับแถบไฮไลต์
     if (!highlight) { if (el) el.remove(); return; }
     const rows = orders.flatMap(o => o.rows).filter(r => r.name === highlight && !r.done), by = {};
     rows.forEach(r => { const k = VT.opts(r.option).join(', ') || 'ปกติ'; by[k] = (by[k] || 0) + r.qty; });
@@ -399,9 +400,10 @@ function cheer(n) {
 }
 
 // ═══ เมนู: สถานะ ตัวเลือก จำนวนที่เหลือ ═══
-const STATUS = { 'ปกติ': 'ปกติ', 'ขายดี': 'ขายดี', 'ต้องลอง': 'ต้องลอง', 'ใหม่': 'ใหม่', '15m': 'รอ > 15m', '30m': 'รอ > 30m', 'หมด': 'หมด', 'ไม่พร้อม': 'ไม่พร้อม', 'TH_Only': 'กลับบ้านเท่านั้น', 'ลบ': 'ซ่อน' };
+const STATUS = { 'ปกติ': 'ปกติ', 'ขายดี': 'ขายดี', 'ต้องลอง': 'ต้องลอง', 'ใหม่': 'ใหม่', '15m': 'รอ > 15m', '30m': 'รอ > 30m', 'หมด': 'หมด', 'ไม่พร้อม': 'ไม่พร้อม', 'TH_Only': 'กลับบ้านเท่านั้น' }; // ลบเมนูทำได้ที่หน้า admin เท่านั้น (ลบแล้วไม่มีที่ให้กดกลับ)
 const statusColor = s => ['หมด', 'ไม่พร้อม'].includes(s) ? 'err' : ['15m', '30m'].includes(s) ? 'warn' : ['ขายดี', 'ต้องลอง', 'ใหม่'].includes(s) ? 'vio' : '';
 let menus = [], optMap = {};
+const LABELS = ['ขายดี', 'ต้องลอง', 'ใหม่', 'TH_Only'], labelWas = new Map(); // ป้ายเดิมก่อนกดหมด/รอนาน เปิดขายใหม่จะได้คืนป้ายให้
 async function loadMenus() {
     const [a, b] = await Promise.all([
         sb.from('menus').select('id, item_th, status, image_url, options_config, stock_left').eq('station_th', STATION).neq('status', 'ลบ').order('sort_order'),
@@ -456,6 +458,8 @@ async function setStock(id, n) {
 }
 async function setMenuStatus(id, status, tell) {
     const m = menus.find(x => x.id === id), was = m.status, n = m.stock_left;
+    if (LABELS.includes(was)) labelWas.set(id, was);
+    if (LABELS.includes(status) || status === 'ปกติ') labelWas.delete(id);
     m.status = status; paintMenus();
     if (await patchMenu(id, { status }, 'เปลี่ยนสถานะไม่สำเร็จ') && tell) VT.toast(`<b>${esc(m.item_th)}</b> ${STATUS[status]}`, { undo: async () => { await patchMenu(id, { status: was }, 'เลิกทำไม่สำเร็จ'); if (n != null) await patchMenu(id, { stock_left: n }, 'เลิกทำไม่สำเร็จ'); } });
 }

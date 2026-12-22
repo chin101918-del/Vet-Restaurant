@@ -96,6 +96,7 @@ function rMenus() {
     if (menus) rMenuList();
 }
 function rMenuList() {
+    if (!menus) return; // ยังโหลดไม่เสร็จ
     const s = q.trim().toLowerCase(), free = !s, list = menus.filter(m => (!stFilter || m.station_th === stFilter) && (!s || [m.item_th, m.item_en, m.item_cn, m.station_th].some(x => String(x || '').toLowerCase().includes(s))));
     const keys = [...new Set([...stations.map(x => x.station_th), ...list.map(m => m.station_th || '')])].filter(k => list.some(m => (m.station_th || '') === k));
     $('list').innerHTML = keys.map(k => { const st = stations.find(x => x.station_th === k), it = list.filter(m => (m.station_th || '') === k); return `<div class="stn"><span class="sm t-dim">ซุ้ม</span><h2>${esc(k || 'ไม่ระบุ')}</h2><span class="mono t-dim">${it.length}</span><button type="button" class="nav" style="width:auto;margin-left:auto;min-height:44px;color:var(--stamp);font-size:15px;gap:6px" onclick="editStation(${st ? `'${st.id}'` : `null, '${esc(k)}'`})">${ic(st ? 'pencil' : 'plus', 16)}${st ? 'แก้ไขซุ้ม' : 'สร้างซุ้มนี้'}</button></div><div data-st>${it.map(m => { const [l, c] = STATUS[m.status] || [m.status, 'dim'], np = Number(m.new_price); return `<div class="menu" data-id="${m.id}">${free ? `<span class="grip" title="ลากเพื่อเรียง">${GRIP}</span>` : '<span></span>'}${m.image_url ? `<img class="pic" src="${esc(m.image_url)}" alt="" loading="lazy">` : `<span class="pic">${ic('photo', 18)}</span>`}<span style="min-width:0"><span style="display:block;font-weight:500">${esc(m.item_th)}</span>${m.stock_left != null ? `<span class="sm t-err">เหลือ ${m.stock_left} จาน</span> ` : ''}${m.allow_takehome === false ? '<span class="sm t-dim">ใส่กล่องไม่ได้</span>' : ''}</span><span class="mono" style="text-align:right;font-weight:600">${np ? `<s class="sm t-dim" style="font-weight:500">${Number(m.price)}</s> <span class="t-ok">${np}</span>` : Number(m.price)}</span><span class="mark t-${c}">${l}</span><button type="button" class="ib t-stamp" aria-label="แก้ไข ${esc(m.item_th)}" onclick="editMenu('${m.id}')">${ic('pencil', 18)}</button></div>`; }).join('')}</div>`; }).join('') || '<p class="t-dim" style="padding:50px 0;text-align:center">ไม่พบเมนู</p>';
@@ -124,7 +125,7 @@ function editMenu(id, keep) {
     bindImg('mI');
     let st = m.status;
     $('mSt').onclick = e => { const b = e.target.closest('button'); if (b) { st = b.dataset.s; $('mSt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } };
-    const collect = () => { const s = stations.find(x => String(x.id) === $('mS').value); return { item_th: val('mTh'), item_en: orNull('mEn'), item_cn: orNull('mCn'), price: parseFloat(val('mP')), new_price: parseFloat(val('mN')) || null, ...(s ? { station_th: s.station_th, station_en: s.station_en, station_cn: s.station_cn, cat_image: s.cat_image } : {}), allow_takehome: isOn('mBox'), image_url: orNull('mI'), desc_th: orNull('mD'), desc_en: orNull('mDe'), desc_cn: orNull('mDc'), status: st }; };
+    const collect = () => { const s = stations.find(x => String(x.id) === $('mS').value); return { item_th: val('mTh'), item_en: orNull('mEn'), item_cn: orNull('mCn'), price: parseFloat(val('mP')), new_price: parseFloat(val('mN')) || null, ...(s ? { station_th: s.station_th, station_en: s.station_en, station_cn: s.station_cn, cat_image: s.cat_image, kds_station: s.station_th } : {}), allow_takehome: isOn('mBox'), image_url: orNull('mI'), desc_th: orNull('mD'), desc_en: orNull('mDe'), desc_cn: orNull('mDc'), status: st }; };
     $('mNew').onclick = () => { const cur = { ...m, ...collect() }; editStation(null, '', s => { cur.station_th = s.station_th; editMenu(id, cur); }); };
     d.querySelector('[data-ok]').onclick = e => run(e.currentTarget, async () => {
         const p = collect();
@@ -152,8 +153,12 @@ function editStation(id, preset = '', done) {
         let saved;
         if (id) {
             saved = must(await sb.from('stations').update(p).eq('id', id).select().single());
-            must(await sb.from('menus').update(p).eq('station_th', s.station_th));
-            if (p.station_th !== s.station_th) must(await sb.from('option_items').update({ station_th: p.station_th }).eq('station_th', s.station_th));
+            must(await sb.from('menus').update({ ...p, kds_station: p.station_th }).eq('station_th', s.station_th));
+            if (p.station_th !== s.station_th) { // ชื่อซุ้มใช้เป็นตัวเชื่อม: ตัวเลือก ลิงก์ Banner และจานที่ครัวยังทำไม่เสร็จต้องตามไปด้วย
+                must(await sb.from('option_items').update({ station_th: p.station_th }).eq('station_th', s.station_th));
+                must(await sb.from('banners').update({ action: p.station_th }).eq('action', s.station_th));
+                must(await sb.from('order_items').update({ kds_station: p.station_th }).eq('kds_station', s.station_th).gte('created_at', VT.dayStart()));
+            }
         } else saved = must(await sb.from('stations').insert([{ ...p, is_active: true, sort_order: Math.max(0, ...stations.map(x => x.sort_order || 0)) + 10 }]).select().single());
         VT.closeDrawer(); await load(); if (done) done(saved);
     }, 'บันทึกซุ้มแล้ว');

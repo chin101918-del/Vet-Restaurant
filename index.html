@@ -475,7 +475,7 @@
             .booth:hover { background: var(--stamp); border-color: var(--stamp); color: #fff; }
         }
         .booth:active, .booth.is-picked { background: var(--stamp); border-color: var(--stamp); color: #fff; }
-        .extras { display: flex; flex-wrap: wrap; gap: 8px; }
+        .extras { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-left: clamp(96px, 13vw, 150px); }
         .extras .booth { position: static; min-height: 44px; padding: 8px 14px; }
         .scroll-hint { display: none; font: 500 12px/1 var(--mono); color: var(--print-dim); }
 
@@ -1333,6 +1333,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const extras = STATIONS.filter(n => !known.has(n));
         extras.forEach(n => extrasEl.appendChild(makeBooth(n)));
         extrasEl.hidden = extras.length === 0;
+        syncStations(plan, extrasEl, makeBooth);
+    }
+
+    // ซุ้มที่เพิ่ม/เปลี่ยนชื่อในหน้า admin: ซุ้มใหม่ต่อท้ายใต้ผัง ซุ้มที่ไม่มีในระบบแล้วเอาออก (โหลดไม่ได้ก็ใช้ผังเดิม)
+    async function syncStations(plan, extrasEl, makeBooth) {
+        try {
+            const client = getClient();
+            const [st, mn] = await Promise.all([
+                client.from('stations').select('station_th').eq('is_active', true).order('sort_order'),
+                client.from('menus').select('station_th').neq('status', 'ลบ')
+            ]);
+            if (st.error || mn.error || !st.data.length) return;
+            const all = new Set(st.data.map(s => s.station_th)), used = new Set(mn.data.map(m => m.station_th));
+            const booths = [...plan.children, ...extrasEl.children];
+            booths.forEach(b => { if (!all.has(b.textContent)) b.remove(); });
+            const shown = new Set(booths.map(b => b.textContent));
+            st.data.forEach(s => { if (used.has(s.station_th) && !shown.has(s.station_th)) extrasEl.appendChild(makeBooth(s.station_th)); });
+            extrasEl.hidden = !extrasEl.children.length;
+        } catch (e) { console.warn('stations sync:', e); }
     }
 
     function selectStation(station) {
