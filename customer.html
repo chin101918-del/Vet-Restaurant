@@ -978,6 +978,11 @@ function isTakehomeMode() {
     return false;
 }
 
+// เมนู "เฉพาะกลับบ้าน" (TH_Only) ให้พนักงานซุ้มที่สั่งกินเอง (staff123) เห็นและสั่งได้ด้วย
+function canOrderTakehomeOnly() {
+    return isTakehomeMode() || STAFF_ROLE === 'staff123';
+}
+
 function setupStaffModal() {
     const config = STAFF_CONFIG[STAFF_ROLE];
     if (!config) return;
@@ -1703,7 +1708,7 @@ function renderMenu() {
         grid.className = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4';
 
         filteredItems.forEach(item => {
-            if (item.status === 'TH_Only' && !isTakehomeMode()) return; 
+            if (item.status === 'TH_Only' && !canOrderTakehomeOnly()) return; 
             grid.appendChild(createMenuItemCard(item, category.name.th));
         });
 
@@ -1731,7 +1736,7 @@ function createMenuItemCard(item, categoryName) {
         && !starterInCart;
 
     if (itemStatus === 'TH_Only') {
-        if (isTakehomeMode()) {
+        if (canOrderTakehomeOnly()) {
             isOrderable = true;
         } else {
             isOrderable = false;
