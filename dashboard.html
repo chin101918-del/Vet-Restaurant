@@ -11,9 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="./vetres.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
     <script src="./vetres.js"></script>
     <style>
         body { display: flex; flex-direction: column; }
@@ -67,7 +67,7 @@
 <script>
 if (!VT.guard(['dashboard', 'admin'])) throw new Error('no access');
 const { $, esc, ic, baht } = VT;
-const sb = supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM');
+const sb = VT.db();
 $('backBtn').innerHTML = ic('back'); $('pdfBtn').innerHTML = `${ic('dl', 18)}PDF`;
 
 // ═══ วันที่ (เวลาไทย) ═══
@@ -284,7 +284,7 @@ sb.from('tables').select('id, zone, sort_order, is_active').order('sort_order').
 sb.from('dashboard_settings').select('cost_amount').eq('id', 'breakeven_cost').maybeSingle().then(({ data }) => { S.cost = data ? Number(data.cost_amount) || 0 : 0; if (sum[S.start]) render(); });
 // ยอดเปลี่ยน: โหลดใหม่เฉพาะวันนี้ ไม่ถี่กว่า 8 วินาที
 let liveT = 0; const live = () => { if (liveT || !dates().includes(today())) return; liveT = setTimeout(async () => { liveT = 0; try { await fetchDays(today(), today()); render(); if (station) paintStation(); } catch (_) {} }, 8000); };
-sb.channel('dashboard_updates').on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, live).on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, live).subscribe(VT.net.status('dashboard_updates'));
+VT.live(sb, t => { if (t === 'order_items' || t === 'sessions') live(); }, live);
 VT.net.start(sb, () => { if (dates().includes(today())) live(); });
 </script>
 </body>

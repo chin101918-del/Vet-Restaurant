@@ -185,10 +185,31 @@ const VT = {
     paw: (title, sub) => `<div class="empty"><div aria-hidden="true" style="width:220px;height:170px;overflow:hidden;display:flex;justify-content:center;border-bottom:2px solid var(--line)"><div class="wave" style="width:150px;height:148px;margin-top:26px">${VT_PAW}</div></div><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`,
     loading: '<div class="empty t-dim" style="padding:60px 0"><span class="spin">' + `<svg class="ic" viewBox="0 0 24 24" width="28" height="28" stroke-width="1.6"><path d="${VT_ICONS.refresh}"/></svg>` + '</span></div>',
 
+    // ── บัตรผ่านของเครื่องนี้ (ได้ตอนใส่ PIN) สิทธิ์จริงตรวจที่ฐานข้อมูล ──
+    pass() { try { return JSON.parse(sessionStorage.getItem('vetres_session')) || {}; } catch (_) { return {}; } },
+    db() { return supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM', { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'vetres' }, global: { headers: { 'x-vetres-token': VT.pass().token || '' } } }); },
+    out() { try { sessionStorage.removeItem('vetres_session'); } catch (_) {} location.replace('index.html'); },
+    // ฟังสัญญาณสดของร้าน + ต่ออายุบัตรทุกนาที — on(ตาราง, เหตุการณ์, แถว[]), poll = โหลดซ้ำเป็นระยะ กันสัญญาณตกหล่น
+    live(sb, on, poll) {
+        let topic = null, ch = null, retry = 0;
+        const me = async () => {
+            const { data, error } = await sb.rpc('staff_me');
+            if (error) { clearTimeout(retry); retry = setTimeout(me, 5000); return; }
+            if (!data) return VT.out(); // บัตรหมดอายุ หรือถูกให้ออกจากระบบ
+            ['server', 'staff', 'takehome'].forEach(k => { const l = VT.links[k === 'staff' ? 'food' : k]; l.url = l.url.replace(/&k=.*$/, '') + '&k=' + data.links[k]; });
+            if (data.topic === topic) return;
+            topic = data.topic; if (ch) sb.removeChannel(ch);
+            ch = sb.channel(topic).on('broadcast', { event: 'c' }, m => { const p = m.payload || {}; if (p.rows) on(p.table, p.op, p.rows); }).subscribe(VT.net.status('live'));
+        };
+        me(); setInterval(me, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) me(); });
+        if (poll) setInterval(() => { if (!document.hidden && !VT.net.off) poll(); }, 45000);
+    },
+
     // ให้เข้าเฉพาะคนที่ใส่รหัสแล้ว
     guard(roles) {
-        let s = null; try { s = JSON.parse(sessionStorage.getItem('vetres_session')); } catch (_) {}
-        if (!s || !roles.includes(s.role)) { location.replace('index.html'); return false; }
+        const s = VT.pass();
+        if (!s.token || !roles.includes(s.role)) { location.replace('index.html'); return false; }
         return true;
     }
 };

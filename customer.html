@@ -14,7 +14,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   
   <link href="./dist/output.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 
   <style>
     /* Transitions for smooth animations */
@@ -638,7 +638,7 @@
 // --- SUPABASE CONFIGURATION ---
 const SUPABASE_URL = 'https://xjosswxrtcanhvpdbrap.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 // --- GLOBAL STATE ---
 let menuData = [], flatMenu = {}, cart = [], currentLang = 'th';
@@ -787,6 +787,8 @@ const STAFF_CONFIG = {
 
 const QR_ID_PARAM  = urlParams.get('qr_id')  || '';
 const TOKEN_PARAM  = urlParams.get('token')   || '';
+const LINK_KEY     = urlParams.get('k')       || ''; // กุญแจในลิงก์ของพนักงาน
+const LINK_KIND    = { server123: 'server', takehome123: 'takehome', staff123: 'staff' }[STAFF_ROLE];
 const TABLE_PARAM  = urlParams.get('table')   || '';
 
 function redirectToExpired() {
@@ -867,7 +869,10 @@ async function initializeApp() {
     if (STAFF_ROLE !== 'customer') {
         hideAuthScreens();
         applyTranslations();
-        setupStaffModal();
+        const { data: ok, error } = await supabaseClient.rpc('link_check', { p_kind: LINK_KIND || '', p_key: LINK_KEY });
+        if (error) { showConnError(initializeApp); return; }
+        setupStaffModal(ok);
+        showLoader(false);
         return;
     }
     applyTranslations();
@@ -889,19 +894,11 @@ let waitTableIdStr = '';
 async function authenticateViaQR(tableId, qrId) {
     const retry = () => authenticateViaQR(tableId, qrId);
     try {
-        const { data: tableData, error: tErr } = await supabaseClient
-            .from('tables').select('id, qr_id, status').eq('id', tableId).maybeSingle();
-        if (tErr) { console.error('QR table check:', tErr); showConnError(retry); return; }
-        if (!tableData || tableData.qr_id !== qrId) { redirectToExpired(); return; }
-
-        const { data: rows, error: sErr } = await supabaseClient
-            .from('sessions').select('id, token, is_active').eq('table_id', tableId).eq('is_active', true)
-            .order('opened_at', { ascending: false }).limit(1);
-        if (sErr) { console.error('QR session check:', sErr); showConnError(retry); return; }
-
-        const sessionData = rows && rows[0];
-        if (!sessionData) { showWaitingScreen(tableId); return; } // QR ถูก แต่พนักงานยังไม่เปิดโต๊ะ
-        showLandingUI(tableId, sessionData.token);
+        const { data, error } = await supabaseClient.rpc('table_enter', { p_table: tableId, p_qr: qrId });
+        if (error || !data || data.status === 'limited') { console.error('QR check:', error || data); showConnError(retry); return; }
+        if (data.status === 'bad_qr') { redirectToExpired(); return; }
+        if (data.status === 'waiting') { showWaitingScreen(tableId, qrId); return; } // QR ถูก แต่พนักงานยังไม่เปิดโต๊ะ
+        showLandingUI(tableId, data.session.token);
     } catch (err) {
         console.error('QR Auth Error:', err);
         showConnError(retry);
@@ -909,7 +906,9 @@ async function authenticateViaQR(tableId, qrId) {
 }
 
 // ── ฟังก์ชันควบคุมหน้าจอรอเปิดโต๊ะ ──────────────────────
-function showWaitingScreen(tableId) {
+let waitQr = '';
+function showWaitingScreen(tableId, qrId) {
+    waitQr = qrId;
     hideAuthScreens();
     showLoader(false);
     document.getElementById('waitTableNumber').textContent = tableId;
@@ -923,14 +922,12 @@ function showWaitingScreen(tableId) {
 async function checkTableStatusSilently() {
     if (!waitTableIdStr) return;
     try {
-        const { data } = await supabaseClient
-            .from('sessions').select('id, token, is_active').eq('table_id', waitTableIdStr).eq('is_active', true)
-            .order('opened_at', { ascending: false }).limit(1);
-        if (data && data[0] && data[0].token) {
+        const { data } = await supabaseClient.rpc('table_enter', { p_table: waitTableIdStr, p_qr: waitQr });
+        if (data && data.status === 'open') {
             clearInterval(waitingInterval);
             const table = waitTableIdStr;
             waitTableIdStr = '';
-            showLandingUI(table, data[0].token);
+            showLandingUI(table, data.session.token);
         }
     } catch (e) { console.warn('waiting check failed, will retry', e); }
 }
@@ -947,12 +944,10 @@ async function checkTableStatusManual() {
 // ── Scenario B: ตรวจสอบจาก Token ──────────────────
 async function authenticateViaToken(token) {
     try {
-        const { data: sessionRow, error } = await supabaseClient
-            .from('sessions').select('id, token, is_active, table_id, discount, session_type')
-            .eq('token', token).eq('is_active', true).maybeSingle();
+        const { data: sessionRow, error } = await supabaseClient.rpc('session_get', { p_token: token });
 
         if (error) { console.error('Token check:', error); showConnError(() => authenticateViaToken(token)); return; }
-        if (!sessionRow) { redirectToExpired(); return; }
+        if (!sessionRow || !sessionRow.is_active) { redirectToExpired(); return; }
 
         // token คือกุญแจของโต๊ะ ถ้าพนักงานย้ายโต๊ะ ให้ใช้เลขโต๊ะล่าสุดจากระบบ (เดิมรีเฟรชแล้วเด้งหมดอายุ)
         SERVER_DATA.sessionId = sessionRow.id;
@@ -964,7 +959,6 @@ async function authenticateViaToken(token) {
         parseDiscount(SERVER_DATA.discount);
         startApp(SERVER_DATA.tableNumber);
 
-        subscribeToSessionExpiration();
         subscribeToMenuStatusUpdates();
         subscribeToOptionItemUpdates();
         subscribeToSessionOrders();
@@ -1046,7 +1040,7 @@ function canOrderTakehomeOnly() {
     return isTakehomeMode() || STAFF_ROLE === 'staff123';
 }
 
-function setupStaffModal() {
+function setupStaffModal(linkOk) {
     const config = STAFF_CONFIG[STAFF_ROLE];
     if (!config) return;
 
@@ -1055,6 +1049,11 @@ function setupStaffModal() {
     modal.style.display = "flex"; 
 
     document.getElementById('staffModalTitle').textContent = config.title;
+    if (!linkOk) { // ลิงก์เก่า หรือไม่มีกุญแจ
+        document.getElementById('staffModalTitle').textContent = 'ลิงก์นี้ใช้ไม่ได้แล้ว';
+        document.getElementById('staffFormContainer').innerHTML = '<p class="text-center text-gray-700 text-lg">ขอ QR หรือลิงก์ใหม่จากแคชเชียร์</p>';
+        return;
+    }
 
     const ICONS = {
         server: '<svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-7 h-7"><path d="M4.125 16.5a7.875 7.875 0 0 1 15.75 0M2.25 16.5h19.5M6 19.5h12M13.125 7.5a1.125 1.125 0 1 1-2.25 0 1.125 1.125 0 0 1 2.25 0Z"/></svg>',
@@ -1121,11 +1120,10 @@ async function handleStaffSubmit(config) {
         // บริกร: ช่อง 1 = เลขโต๊ะ, ช่อง 2 = ชื่อบริกร
         const btn = document.getElementById('staffConfirmBtn');
         btn.disabled = true;
-        const { data: tableRow, error: tErr } = await supabaseClient.from('tables').select('id').eq('id', val1).maybeSingle();
-        const active = tErr || !tableRow ? null : await findActiveSession(val1);
+        const active = await findActiveSession(val1);
         btn.disabled = false;
-        if (tErr || active === false) return showToast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', 'error');
-        if (!tableRow) return showToast(`ไม่พบโต๊ะ ${val1}`, 'error');
+        if (active === false) return showToast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', 'error');
+        if (active === undefined) return showToast(`ไม่พบโต๊ะ ${val1}`, 'error');
 
         SERVER_DATA.tableNumber = val1;
         SERVER_DATA.staffName = val2;
@@ -1173,13 +1171,11 @@ async function handleStaffSubmit(config) {
     subscribeToSessionOrders();
 }
 
-// คืน session ที่เปิดอยู่ของโต๊ะ / null = ยังไม่เปิด / false = เชื่อมต่อไม่ได้
-async function findActiveSession(tableId) {
-    const { data, error } = await supabaseClient
-        .from('sessions').select('id, token, discount').eq('table_id', tableId).eq('is_active', true)
-        .order('opened_at', { ascending: false }).limit(1);
-    if (error) return false;
-    return (data && data[0]) || null;
+// คืน session ที่เปิดอยู่ของโต๊ะ / null = ยังไม่เปิด / undefined = ไม่มีโต๊ะนี้ / false = เชื่อมต่อไม่ได้ (open = เปิดโต๊ะให้ด้วย)
+async function findActiveSession(tableId, open = false) {
+    const { data, error } = await supabaseClient.rpc('waiter_table', { p_key: LINK_KEY, p_table: tableId, p_open: open });
+    if (error || !data) return false;
+    return data.status === 'ok' ? data.session : undefined;
 }
 
 async function loadBannersFromServer() {
@@ -1379,9 +1375,7 @@ async function fetchSessionOrders() {
     const seq = ++_ordersSeq;
     let res;
     try {
-        res = await supabaseClient.from('orders')
-            .select('id, created_at, status, order_items(id, menu_id, item_name_th, kds_station, quantity, total_price, option, selected_options, note, status, is_takehome)')
-            .eq('session_id', SERVER_DATA.sessionId).order('created_at', { ascending: false });
+        res = await supabaseClient.rpc('session_orders', { p_token: SERVER_DATA.token });
     } catch (e) { res = { error: e }; }
     if (seq !== _ordersSeq) return; // มีคำขอใหม่กว่าแล้ว
     if (res.error) {
@@ -1428,9 +1422,8 @@ function scheduleOrdersRefresh() {
 function subscribeToSessionOrders() {
     if (_ordersChannel) { try { supabaseClient.removeChannel(_ordersChannel); } catch (_) {} _ordersChannel = null; }
     if (!canTrackOrders()) return;
-    _ordersChannel = supabaseClient.channel(`session-orders-${SERVER_DATA.sessionId}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `session_id=eq.${SERVER_DATA.sessionId}` }, scheduleOrdersRefresh)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items', filter: `session_token=eq.${SERVER_DATA.token}` }, scheduleOrdersRefresh)
+    _ordersChannel = supabaseClient.channel(`tbl:${SERVER_DATA.token}`)
+        .on('broadcast', { event: 'c' }, m => { if (m.payload && m.payload.k === 'session') checkSession(); else scheduleOrdersRefresh(); })
         .subscribe();
 }
 
@@ -1476,7 +1469,7 @@ let _hiddenAt = 0;
 async function refreshAfterWake() {
     if (!menuData.length) return;
     if (canTrackOrders()) {
-        const { data, error } = await supabaseClient.from('sessions').select('is_active, table_id, discount').eq('id', SERVER_DATA.sessionId).maybeSingle();
+        const { data, error } = await supabaseClient.rpc('session_get', { p_token: SERVER_DATA.token });
         if (!error && data) {
             if (data.is_active === false) { redirectToExpired(); return; }
             applySessionRow(data);
@@ -2400,7 +2393,7 @@ async function callPlaceOrder(payload) {
 
 // ออเดอร์รหัสนี้เข้าระบบไปแล้วหรือยัง (true/false) — เช็คไม่ได้จะโยน error
 async function orderLanded(key) {
-    const { data, error } = await supabaseClient.from('orders').select('id').eq('order_key', key).maybeSingle();
+    const { data, error } = await supabaseClient.rpc('order_landed', { p_key: key });
     if (error) { const e = new Error(error.message); e.network = true; throw e; }
     return !!data;
 }
@@ -2437,13 +2430,9 @@ async function submitOrderToDatabase(takehomePaymentMethod = null) {
 
         // บริกรรับออเดอร์โต๊ะที่ยังไม่เปิด: เปิดโต๊ะให้ก่อน (เช็คซ้ำกันเปิดซ้อน)
         if (orderType === 'dine_in' && !SERVER_DATA.sessionId) {
-            let active = await findActiveSession(SERVER_DATA.tableNumber);
+            const active = await findActiveSession(SERVER_DATA.tableNumber, true);
             if (active === false) { const e = new Error('offline'); e.network = true; throw e; }
-            if (!active) {
-                const { data, error } = await supabaseClient.rpc('open_table', { p_table_id: SERVER_DATA.tableNumber, p_pax: 1, p_discount: 0 });
-                if (error) { const e = new Error(error.message); e.network = isNetworkError(error); throw e; }
-                active = { id: data[0].session_id, token: data[0].token, discount: 0 };
-            }
+            if (!active) throw new Error('no table or bad link');
             SERVER_DATA.sessionId = active.id;
             SERVER_DATA.token = active.token;
             parseDiscount(String(active.discount || 0));
@@ -2481,6 +2470,7 @@ async function submitOrderToDatabase(takehomePaymentMethod = null) {
             p_discount_pct: orderType === 'takehome' ? Math.round(DISCOUNT_PERCENT * 100) : 0,
             p_payment_method: orderType === 'takehome' ? takehomePaymentMethod : null,
             p_customer_name: SERVER_DATA.customerName || null, p_customer_phone: SERVER_DATA.customerPhone || null,
+            p_link_key: LINK_KEY || null,
             p_expected_total: cart.reduce((s, c) => s + unitPrice(c) * c.quantity, 0)
         });
         savePending(null);
@@ -2515,6 +2505,7 @@ async function handleRejectedOrder(res) {
         else setTimeout(redirectToExpired, 2500);
         return;
     }
+    if (res.reason === 'bad_link') { showToast('ลิงก์นี้ใช้ไม่ได้แล้ว ขอ QR ใหม่จากแคชเชียร์', 'error'); return; }
     if (res.reason === 'too_many') { showToast(t('max_items'), 'error'); return; }
     if (res.reason === 'items_unavailable' || res.reason === 'price_changed') {
         const bad = (res.bad || []).filter(b => b.why !== 'starter' && b.why !== 'not_enough'); // ของเหลือไม่พอ: โหลดเมนูใหม่แล้วลดจำนวนให้
@@ -2755,19 +2746,16 @@ function takeRandom() {
 // ==========================================
 // REALTIME — Session expiration watcher
 // ==========================================
-let _sessionChannel = null;
-
-function subscribeToSessionExpiration() {
-    if (!SERVER_DATA.sessionId) return;
-    if (_sessionChannel) { try { supabaseClient.removeChannel(_sessionChannel); } catch (_) {} }
-    _sessionChannel = supabaseClient.channel(`session-watch-${SERVER_DATA.sessionId}`)
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sessions', filter: `id=eq.${SERVER_DATA.sessionId}` }, (payload) => {
-            const row = payload.new || {};
-            if (row.is_active === false) { redirectToExpired(); return; }
-            applySessionRow(row);
-        })
-        .subscribe();
+// ปิดบิล/ย้ายโต๊ะ/เปลี่ยนส่วนลด: สัญญาณมาทางช่องของบิล แล้วถามสถานะล่าสุดจากเซิร์ฟเวอร์
+async function checkSession() {
+    if (STAFF_ROLE !== 'customer' || !SERVER_DATA.token) return;
+    const { data, error } = await supabaseClient.rpc('session_get', { p_token: SERVER_DATA.token });
+    if (error) return;
+    if (!data || data.is_active === false) { redirectToExpired(); return; }
+    applySessionRow(data);
 }
+// กันสัญญาณสดหลุด: ถามซ้ำทุก 30 วินาที
+setInterval(() => { if (!document.hidden && menuData.length && canTrackOrders()) { fetchSessionOrders(); checkSession(); } }, 30000);
 
 // ==========================================
 // REALTIME — Menu status watcher (Sync with KDS)

@@ -799,17 +799,10 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js" integrity="sha384-S3wQ/l0OsbJoFeJC81UIr3JOlx/OzNJpRt1bV+yhpWQxPAahfpQtpxBSfn+Isslc" crossorigin="anonymous" defer></script>
 
 <script defer>
-    // สร้างรหัสประจำเครื่อง (Device ID) เก็บไว้ในเครื่อง
-    let deviceId = localStorage.getItem('vetres_device_id');
-    if (!deviceId) {
-        deviceId = 'dev-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10);
-        localStorage.setItem('vetres_device_id', deviceId);
-    }
-
 document.addEventListener('DOMContentLoaded', () => {
     // ────────────────────────────────────────
     // Supabase — single source of truth
@@ -822,10 +815,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function getClient() {
         if (!supabaseClient) {
             if (!window.supabase || !window.CryptoJS) throw new Error('Supabase or CryptoJS not loaded');
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
         }
         return supabaseClient;
     }
+
+    // กลับมาหน้าแรก = ออกจากระบบของแท็บนี้
+    try {
+        const old = JSON.parse(sessionStorage.getItem('vetres_session') || 'null');
+        sessionStorage.removeItem('vetres_session');
+        if (old && old.token) window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, storageKey: 'vetres_out' }, global: { headers: { 'x-vetres-token': old.token } } }).rpc('staff_logout').then(() => {}, () => {});
+    } catch (_) {}
 
     const STATIONS = ['โรบินฮู้ด', 'หมูกระทะ', 'ไก่ไวน์', 'ส้มตำ', 'กระต่าย', 'ต้มยำ', 'คอหมูย่าง', 'บาร์บีคิว', 'ไข่เจียว', 'ข้าว', 'น้ำ', 'โอ้เอ๋ว'];
 
@@ -1228,25 +1228,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function checkPin() {
-        let deviceId = localStorage.getItem('vetres_device_id');
-        if (!deviceId) {
-            deviceId = 'dev-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10);
-            localStorage.setItem('vetres_device_id', deviceId);
-        }
-
         try {
             const client = getClient();
             const hashedInput = CryptoJS.SHA256(currentPin).toString();
-            const { data, error } = await client.rpc('verify_device_pin', {
-                input_role: currentRole,
-                input_hash: hashedInput,
-                input_device_id: deviceId
-            });
+            const { data, error } = await client.rpc('staff_login', { p_role: currentRole, p_hash: hashedInput });
 
             if (error) throw error;
 
             if (data.success) {
-                sessionStorage.setItem('vetres_session', JSON.stringify({ role: currentRole, timestamp: Date.now() }));
+                sessionStorage.setItem('vetres_session', JSON.stringify({ role: currentRole, timestamp: Date.now(), token: data.token }));
                 setMessage('ถูกต้อง', true);
                 if (currentRole === 'kds') { goFloor(); }
                 else { window.location.href = `${currentRole}.html`; }
@@ -1355,11 +1345,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function selectStation(station) {
-        // 1. ออกตั๋ว (Session) สำหรับ Kitchen
-        sessionStorage.setItem('vetres_session', JSON.stringify({ role: 'kds', timestamp: Date.now() }));
-        // 2. เก็บชื่อซุ้มลง LocalStorage
+        // 1. เก็บชื่อซุ้มลง LocalStorage
         localStorage.setItem('kds_station', station);
-        // 3. ย้ายหน้า
+        // 2. ย้ายหน้า
         window.location.href = 'kds.html';
     }
 });

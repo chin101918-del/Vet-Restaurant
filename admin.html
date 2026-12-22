@@ -11,8 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="./vetres.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" integrity="sha384-eeLEhtwdMwD3X9y+8P3Cn7Idl/M+w8H4uZqkgD/2eJVkWIN1yKzEj6XegJ9dL3q0" crossorigin="anonymous"></script>
     <script src="./vetres.js"></script>
     <style>
         body { display: flex; }
@@ -49,10 +50,10 @@
 <script>
 if (!VT.guard(['admin'])) throw new Error('no access');
 const { $, esc, ic, baht } = VT;
-const sb = supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM');
+const sb = VT.db();
 const must = r => { if (r.error) throw r.error; return r.data; };
 const GRIP = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">' + [9, 15].flatMap(x => [6, 12, 18].map(y => `<circle cx="${x}" cy="${y}" r="1.6"/>`)).join('') + '</svg>';
-const VIEWS = { menus: ['เมนูอาหาร', 'utensils'], options: ['ตัวเลือก', 'tag'], tables: ['โต๊ะ', 'grid'], banners: ['Banner', 'photo'] };
+const VIEWS = { menus: ['เมนูอาหาร', 'utensils'], options: ['ตัวเลือก', 'tag'], tables: ['โต๊ะ', 'grid'], banners: ['Banner', 'photo'], security: ['รหัส', 'key'] };
 const STATUS = { 'ปกติ': ['ปกติ', 'dim'], 'ขายดี': ['ขายดี', 'warn'], 'ต้องลอง': ['ต้องลอง', 'ok'], 'ใหม่': ['ใหม่', 'vio'], '15m': ['รอ > 15m', 'warn'], '30m': ['รอ > 30m', 'warn'], 'หมด': ['หมด', 'err'], 'ไม่พร้อม': ['ไม่พร้อม', 'err'], 'TH_Only': ['กลับบ้านเท่านั้น', 'vio'] };
 let view = 'menus', menus = null, stations = [], options = null, tables = null, banners = null, q = '', stFilter = '', optSt = '', oq = '';
 
@@ -63,7 +64,7 @@ function side() {
         <div class="thm" style="padding:0 6px">${VT.themeSeg()}</div><a href="index.html" class="nav back" aria-label="กลับหน้าแรก">${ic('back', 18)}<span>กลับหน้าแรก</span></a>`;
 }
 function go(v) { view = v; scrollTo(0, 0); side(); render(); load(); }
-function render() { ({ menus: rMenus, options: rOptions, tables: rTables, banners: rBanners })[view](); }
+function render() { ({ menus: rMenus, options: rOptions, tables: rTables, banners: rBanners, security: rSecurity })[view](); }
 const top_ = (t, sub, right) => `<div class="top"><div><h1>${t}</h1><p class="mono t-dim" style="font-size:14px;margin-top:4px">${sub}</p></div><div class="row" style="flex-wrap:wrap">${right}</div></div>`;
 const find = (id, ph, v) => `<label class="find">${ic('search', 18)}<input class="fld" id="${id}" type="search" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}"></label>`;
 
@@ -71,6 +72,7 @@ const find = (id, ph, v) => `<label class="find">${ic('search', 18)}<input class
 async function load() {
     try {
         if (view === 'tables') tables = must(await sb.from('tables').select('*').eq('is_active', true).not('id', 'in', '("TH","STAFF")').order('zone').order('sort_order').order('id'));
+        else if (view === 'security') return;
         else if (view === 'banners') { [banners, stations] = (await Promise.all([sb.from('banners').select('*').order('sort_order'), sb.from('stations').select('*').eq('is_active', true).order('sort_order')])).map(must); }
         else [menus, stations, options] = (await Promise.all([sb.from('menus').select('*').neq('status', 'ลบ').order('station_th').order('sort_order'), sb.from('stations').select('*').eq('is_active', true).order('sort_order'), sb.from('option_items').select('*').order('station_th').order('sort_order')])).map(must);
     } catch (e) { return VT.fail('โหลดข้อมูลไม่สำเร็จ', e); }
@@ -240,7 +242,7 @@ function rTables() {
     const z = [...new Set((tables || []).map(t => t.zone))].sort();
     $('view').innerHTML = top_('โต๊ะ', `${(tables || []).length} โต๊ะ · ${z.length} โซน · แตะโต๊ะเพื่อเปลี่ยน QR`, `<button type="button" class="btn" onclick="addZone()">${ic('plus', 18)}เพิ่มโซน</button>`) + (!tables ? VT.loading : `<div class="zones">${z.map(k => { const l = tables.filter(t => t.zone === k); return `<div class="hang"><section class="paper" style="padding:18px 20px 28px"><div class="row" style="align-items:baseline;margin-bottom:12px"><span class="mono xs t-dim">ZONE</span><h2 class="mono t-stamp" style="font-size:32px;line-height:1">${esc(k)}</h2><span class="t-dim">${l.length} โต๊ะ</span></div><div style="display:flex;flex-wrap:wrap;gap:10px">${l.map(t => `<button type="button" class="tb" onclick="editTable('${t.id}')">${t.id}<small>${t.qr_id ? `QR ${esc(qrTail(t))}` : 'ไม่มี QR'}</small></button>`).join('')}<button type="button" class="tb add" aria-label="เพิ่มโต๊ะโซน ${esc(k)}" onclick="addTable('${k}')">${ic('plus', 22)}</button></div></section></div>`; }).join('')}</div>`);
 }
-const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(2)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
 async function addTable(zone) {
     const n = Math.max(0, ...tables.filter(t => t.zone === zone).map(t => parseInt((t.id.match(/\d+$/) || [0])[0], 10))) + 1, id = zone + String(n).padStart(2, '0'), qr = `${id}-${rand()}`;
     if (!await VT.ask({ title: `เพิ่มโต๊ะ ${id}?`, sub: `โซน ${zone}`, text: `รหัส QR คือ <span class="mono">${qr}</span>`, yes: 'เพิ่มโต๊ะ', no: 'ยกเลิก' })) return;
@@ -288,7 +290,42 @@ function editBanner(id) {
     }, 'บันทึก Banner แล้ว');
 }
 
+// ═══ รหัสและลิงก์ ═══
+const ROLES = { admin: 'ผู้จัดการ', staff: 'บริกร / แคชเชียร์', kds: 'ครัว', dashboard: 'สถิติร้าน' }, LINKS = { server: ['server', 'บริกรรับออเดอร์'], staff: ['food', 'สั่งอาหารพนักงาน'], takehome: ['takehome', 'สั่งกลับบ้าน'] };
+function rSecurity() {
+    const row = (t, sub, btns) => `<div class="between dash" style="padding:14px 0;gap:12px;flex-wrap:wrap"><span><span style="font-weight:500">${t}</span>${sub ? `<span class="sm t-dim" style="display:block">${sub}</span>` : ''}</span><span class="row" style="gap:8px">${btns}</span></div>`;
+    const card = (t, sub, body) => `<div class="hang"><section class="paper" style="padding:18px 22px 28px"><h2 style="font:600 20px/1.3 var(--sans)">${t}</h2><p class="sm t-dim" style="margin:4px 0 10px">${sub}</p>${body}</section></div>`;
+    $('view').innerHTML = top_('รหัสและลิงก์', 'ใครเข้าหน้าไหนได้', '') + `<div class="cards">${card('รหัส PIN', 'เปลี่ยนแล้วเครื่องที่ใช้รหัสเดิมต้องใส่ใหม่ทันที', Object.entries(ROLES).map(([k, l]) => row(l, '', `<button type="button" class="btn" onclick="editPin('${k}')">เปลี่ยนรหัส</button>`)).join(''))}
+        ${card('ลิงก์สั่งอาหาร', 'มีกุญแจอยู่ในลิงก์ ถ้าหลุดออกไปนอกทีม ให้สร้างใหม่ ลิงก์เก่าจะใช้ไม่ได้ทันที', Object.entries(LINKS).map(([k, [v, l]]) => row(l, '', `<button type="button" class="btn" onclick="VT.linkQr('${v}')">ดู QR</button><button type="button" class="btn bare t-err" onclick="newLink('${k}')">สร้างใหม่</button>`)).join(''))}
+        ${card('เครื่องที่เข้าอยู่', 'ใช้เมื่อเครื่องหาย หรือมีคนลืมออกจากระบบ', row('ให้ทุกเครื่องออกจากระบบ', 'ยกเว้นเครื่องนี้', `<button type="button" class="btn red" onclick="kickAll()">ออกทั้งหมด</button>`))}</div>`;
+}
+const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), b => b.toString(16).padStart(2, '0')).join('');
+function editPin(role) {
+    const f = (id, l) => `<label class="lbl f" for="${id}">${l}</label><input class="fld mono" id="${id}" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="font-size:22px;letter-spacing:.3em">`;
+    const w = VT.dialog({ title: `เปลี่ยนรหัส${ROLES[role]}`, width: 380, body: f('pA', 'รหัสผู้จัดการตอนนี้') + f('pN', 'รหัสใหม่ 4 หลัก') + f('pR', 'รหัสใหม่อีกครั้ง'), acts: '<button type="button" class="btn bare" onclick="VT.closeDialog()">ยกเลิก</button><button type="button" class="btn prim" data-ok>เปลี่ยนรหัส</button>' });
+    $('pA').focus();
+    w.querySelector('[data-ok]').onclick = e => run(e.currentTarget, async () => {
+        const a = val('pA'), n = val('pN');
+        if (!/^\d{4}$/.test(n)) { VT.toast('รหัสใหม่ต้องเป็นตัวเลข 4 หลัก', { bad: true }); return false; }
+        if (n !== val('pR')) { VT.toast('รหัสใหม่สองช่องไม่ตรงกัน', { bad: true }); return false; }
+        if (/^(\d)\1{3}$/.test(n) || /^(\d\d)\1$/.test(n) || '0123456789 9876543210'.includes(n)) { VT.toast('รหัสนี้เดาง่ายไป ลองเลขอื่น', { bad: true }); return false; }
+        if (!must(await sb.rpc('admin_set_pin', { p_admin_hash: await sha(a), p_role: role, p_hash: await sha(n) }))) { VT.toast('รหัสผู้จัดการไม่ถูกต้อง', { bad: true }); return false; }
+        VT.closeDialog();
+    }, `เปลี่ยนรหัส${ROLES[role]}แล้ว`);
+}
+async function newLink(k) {
+    if (!await VT.ask({ title: `สร้างลิงก์${LINKS[k][1]}ใหม่?`, text: 'ลิงก์และ QR เดิมจะใช้ไม่ได้ทันที ต้องส่งอันใหม่ให้ทีม', yes: 'สร้างใหม่', no: 'ไม่', kind: 'red' })) return;
+    const { data, error } = await sb.rpc('admin_new_link', { p_kind: k });
+    if (error) return VT.fail('สร้างลิงก์ไม่สำเร็จ', error);
+    const l = VT.links[LINKS[k][0]]; l.url = l.url.replace(/&k=.*$/, '') + '&k=' + data; VT.linkQr(LINKS[k][0]);
+}
+async function kickAll() {
+    if (!await VT.ask({ title: 'ให้ทุกเครื่องออก?', text: 'ครัว แคชเชียร์ และสถิติทุกเครื่องต้องใส่รหัสใหม่', yes: 'ออกทั้งหมด', no: 'ไม่', kind: 'red' })) return;
+    const { error } = await sb.rpc('admin_kick_all'); if (error) VT.fail('ทำรายการไม่สำเร็จ', error); else VT.toast('ทุกเครื่องออกจากระบบแล้ว');
+}
+
 side(); render(); load();
+VT.live(sb, () => {});
 VT.net.start(sb, null);
 </script>
 </body>

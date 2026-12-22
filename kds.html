@@ -11,8 +11,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="./vetres.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
     <script src="./vetres.js"></script>
     <style>
         body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
@@ -93,7 +93,7 @@
 <script>
 if (!VT.guard(['kds', 'kitchen', 'admin'])) throw new Error('no access');
 const { $, esc, ic } = VT;
-const sb = supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM');
+const sb = VT.db();
 const STATION = localStorage.getItem('kds_station');
 if (!STATION) location.replace('index.html');
 document.title = `VETRES | ครัว ${STATION}`;
@@ -510,13 +510,15 @@ async function reopen(id, b) { b.disabled = true; await restore([id]); openHisto
 
 // ═══ Realtime ═══
 let reloadT = 0; const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(loadOrders, 250); };
-sb.channel('kds_orders')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, () => { VT.sound.play('new'); reloadSoon(); })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, p => { if (!local.has(p.new.id)) reloadSoon(); })
-    .subscribe(VT.net.status('kds_orders'));
+VT.live(sb, (table, op, rows) => {
+    if (table === 'order_items') {
+        const mine = rows.filter(i => i.kds_station === STATION);
+        if (op === 'INSERT' && mine.length) VT.sound.play('new');
+        if (mine.some(i => op !== 'UPDATE' || !local.has(i.id))) reloadSoon();
+    }
+    if (op === 'UPDATE' && (table === 'orders' || table === 'sessions')) reloadSoon();
+}, () => { loadOrders(); loadMenus(); });
 sb.channel('kds_meta')
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, reloadSoon)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sessions' }, reloadSoon)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'menus' }, p => { const m = menus.find(x => x.id === p.new.id); if (m) { m.status = p.new.status; m.stock_left = p.new.stock_left; paintMenus(); } })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'option_items' }, p => { if (optMap[p.new.id]) { optMap[p.new.id].status = p.new.status; paintMenus(); } })
     .subscribe(VT.net.status('kds_meta'));

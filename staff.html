@@ -11,9 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="./vetres.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
     <script src="./vetres.js"></script>
     <style>
         body { display: flex; flex-direction: column; }
@@ -260,7 +260,7 @@
 <script>
 if (!VT.guard(['staff', 'admin'])) throw new Error('no access');
 const { $, esc, ic, baht } = VT;
-const sb = supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM');
+const sb = VT.db();
 const Notify = { toast: (m, type) => type === 'error' ? VT.toast(esc(m), { bad: true }) : VT.toast(esc(m)) }; // ให้โค้ดพิมพ์ใช้
 const must = r => { if (r.error) throw r.error; return r.data; };
 $('backBtn').innerHTML = ic('back'); $('linkBtn').innerHTML = ic('link', 20); $('histBtn').innerHTML = `${ic('clock', 17)}<span>ประวัติ</span>`; VT.sound.paint();
@@ -649,11 +649,13 @@ async function openHistory() {
     if (VT.drawerId() === 'history') VT.drawerBody(error ? '<p class="t-err">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</p>' : html || '<p class="t-dim" style="text-align:center;padding:40px 0">ยังไม่มีประวัติวันนี้</p>');
 }
 async function reopenTable(sid, id) {
-    const { data } = await sb.from('tables').select('status').eq('id', id).single();
-    if (data && data.status === 'occupied') return VT.toast(`ดึงกลับไม่ได้ โต๊ะ ${id} มีลูกค้านั่งอยู่`, { bad: true });
+    const busy = () => VT.toast(`ดึงกลับไม่ได้ โต๊ะ ${esc(id)} มีลูกค้านั่งอยู่`, { bad: true });
+    if ((tables.find(t => t.id === id) || {}).status === 'occupied') return busy();
     if (!await VT.ask({ title: `ดึงบิลโต๊ะ ${id} กลับ?`, text: 'โต๊ะจะเปิดอีกครั้งพร้อมรายการเดิม', yes: 'ดึงกลับ' })) return;
-    const [a, b] = await Promise.all([sb.from('sessions').update({ is_active: true, closed_at: null }).eq('id', sid), sb.from('tables').update({ status: 'occupied', current_session_id: sid }).eq('id', id)]);
-    if (a.error || b.error) VT.fail('ดึงโต๊ะกลับไม่สำเร็จ', a.error || b.error); else { VT.closeDrawer(); VT.toast(`เปิดโต๊ะ <b>${id}</b> กลับมาแล้ว`); }
+    const { data, error } = await sb.rpc('reopen_table', { p_session_id: sid });
+    if (error) VT.fail('ดึงโต๊ะกลับไม่สำเร็จ', error);
+    else if (!data) busy();
+    else { VT.closeDrawer(); VT.toast(`เปิดโต๊ะ <b>${esc(id)}</b> กลับมาแล้ว`); }
     loadTables();
 }
 async function reopenOrder(id, c, wasCancelled) {
@@ -922,24 +924,20 @@ function printReceiptFull(items, s, tableId) {
 // ═══ Realtime ═══
 const later = (fn, ms = 250) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
 const tSoon = later(loadTables), thSoon = later(loadTakehome), stSoon = later(loadStaff), odSoon = later(() => cur && loadOrder());
-const itemsChanged = p => { const i = p.new || {}; tSoon(); if (i.is_takehome !== false) thSoon(); stSoon(); if (cur && i.session_token === cur.s.token) odSoon(); };
-sb.channel('staff_orders')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, p => {
-        const o = p.new || {}, c = o.order_type === 'takehome' ? 'takehome' : o.order_type === 'staff' ? 'staff' : 'tables';
-        VT.sound.play(c === 'tables' ? 'new' : c); if (c !== channel) news[c]++;
-        tSoon(); thSoon(); stSoon();
-        const t = c === 'takehome' ? thInfo(o).title : c === 'staff' ? staffInfo(o).name : `โต๊ะ ${o.table_id}`;
-        bubble(`ออเดอร์ใหม่ <b>${esc(t)}</b>`, 'stamp', () => { go(c); if (c === 'tables' && sessOf(o.table_id)) openOrder(o.table_id); });
-        if (!$('pawNew') && !VT.still()) { const w = document.createElement('div'); w.id = 'pawNew'; w.innerHTML = VT_PAW; document.body.append(w); setTimeout(() => w.remove(), 2600); }
-    })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => { thSoon(); stSoon(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, itemsChanged)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, tSoon)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tables' }, tSoon)
-    .subscribe(VT.net.status('staff_orders'));
-sb.channel('staff_menu')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'menu_status_logs' }, p => menuEvent(p.new.item_name_th + (p.new.menu_id ? '' : ' (ตัวเลือก)'), p.new.new_status, p.new.station_th))
-    .subscribe(VT.net.status('staff_menu'));
+const newOrder = o => {
+    const c = o.order_type === 'takehome' ? 'takehome' : o.order_type === 'staff' ? 'staff' : 'tables';
+    VT.sound.play(c === 'tables' ? 'new' : c); if (c !== channel) news[c]++;
+    tSoon(); thSoon(); stSoon();
+    const t = c === 'takehome' ? thInfo(o).title : c === 'staff' ? staffInfo(o).name : `โต๊ะ ${o.table_id}`;
+    bubble(`ออเดอร์ใหม่ <b>${esc(t)}</b>`, 'stamp', () => { go(c); if (c === 'tables' && sessOf(o.table_id)) openOrder(o.table_id); });
+    if (!$('pawNew') && !VT.still()) { const w = document.createElement('div'); w.id = 'pawNew'; w.innerHTML = VT_PAW; document.body.append(w); setTimeout(() => w.remove(), 2600); }
+};
+VT.live(sb, (table, op, rows) => {
+    if (table === 'orders') { if (op === 'INSERT') rows.forEach(newOrder); else { thSoon(); stSoon(); } }
+    if (table === 'order_items') { tSoon(); stSoon(); if (rows.some(i => i.is_takehome !== false)) thSoon(); if (cur && rows.some(i => i.session_token === cur.s.token)) odSoon(); }
+    if (table === 'sessions' || table === 'tables') tSoon();
+    if (table === 'menu_status_logs') rows.forEach(l => menuEvent(l.item_name_th + (l.menu_id ? '' : ' (ตัวเลือก)'), l.new_status, l.station_th));
+}, () => { loadTables(); loadTakehome(); loadStaff(); });
 VT.net.start(sb, () => { loadTables(); loadTakehome(); loadStaff(); });
 paintBell(); render(); loadTables(); loadTakehome(); loadStaff();
 setInterval(render, 30000);
