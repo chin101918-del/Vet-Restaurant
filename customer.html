@@ -236,10 +236,12 @@
     .vx-back { position: absolute; inset: 0; width: 100%; border: 0; background: rgba(0,0,0,.6); }
     @keyframes vx-up { from { transform: translateY(40px); } }
     .vx-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 620px; max-height: 94vh; overflow-y: auto; margin: 0 auto; padding: 16px 20px calc(26px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: #fff; text-align: center; animation: vx-up .22s ease-out; }
-    .vx-plate { position: relative; width: min(236px, 34vh); aspect-ratio: 1; margin: 6px auto 0; }
-    .vx-plate img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 8px solid #FFF1E6; box-sizing: border-box; background: #F3F4F6; }
-    @keyframes vx-jig { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-    .vx-jig { animation: vx-jig .22s linear infinite; }
+    .vx-car { position: relative; display: flex; gap: 0; margin: 8px -20px 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .vx-car::-webkit-scrollbar { display: none; }
+    .vx-car.spin { scroll-snap-type: none; pointer-events: none; }
+    .vx-car button { flex: 0 0 auto; width: min(220px, 32vh); aspect-ratio: 1; padding: 0; border: 0; background: none; margin: 0 -12px; scroll-snap-align: center; transform: scale(.7); opacity: .45; }
+    .vx-car img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 8px solid #FFF1E6; box-sizing: border-box; background: #F3F4F6; transition: border-color .2s; }
+    .vx-car .on img { border-color: #FB923C; }
     .vx-btn { width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 18px; font-weight: 700; background: #EA580C; color: #fff; }
     .vx-btn.soft { margin-top: 8px; background: #FFF7ED; color: #C2410C; font-size: 17px; font-weight: 600; }
     .vx-btn.plain { margin-top: 4px; background: transparent; color: #5B6472; font-size: 16px; font-weight: 500; }
@@ -248,14 +250,17 @@
     .vx-warn { padding: 13px 16px; border-radius: 14px; background: #FEF2F2; color: #991B1B; font-size: 16px; font-weight: 500; text-align: center; line-height: 1.5; }
     #ticketOverlay { position: fixed; inset: 0; z-index: 9998; overflow: hidden; background: #EA580C; }
     .vx-tk { position: absolute; left: 50%; top: 200px; width: 270px; margin-left: -135px; }
-    .vx-move { transition: transform .5s cubic-bezier(.4,0,.2,1); }
     .vx-paper { box-sizing: border-box; padding: 26px 24px 30px; background: #FFFDF8; color: #33353F; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom/16px 8px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom/16px 8px repeat-x; }
     @keyframes vx-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
     .vx-print { animation: vx-print 1.1s steps(14); }
     .vx-dash { margin: 12px 0; border-top: 2px dashed #D9D4CA; }
     .vx-row { display: flex; justify-content: space-between; gap: 10px; }
-    .vx-paw { position: absolute; left: 50%; top: 2px; width: 250px; height: 246px; margin-left: -96px; transform: translateY(-460px); }
-    .vx-paw > div { width: 100%; height: 100%; transform: scaleY(-1) rotate(24deg); }
+    #tkFold { position: absolute; inset: 0; }
+    .vx-piece { position: absolute; inset: 0; transform-origin: 0 0; }
+    .vx-cover, .vx-cover i { position: absolute; inset: 0; }
+    .vx-cover i { background: #5B3A1E; }
+    #tkTrail { position: absolute; left: 0; right: 0; top: 100%; height: 190px; opacity: 0; }
+    #tkTrail i { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(#FFFDF8, transparent); }
     .vx-say { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; color: #fff; font-size: 24px; font-weight: 700; }
     #vxToast { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 9999; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 13px 18px; border-radius: 16px; background: #111827; color: #fff; font-size: 16px; font-weight: 500; line-height: 1.45; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
     @media (min-width: 700px) { #orderStrip { left: 50%; right: auto; width: 560px; margin-left: -280px; } #smart-cart-bar { left: 50% !important; right: auto !important; width: 560px; margin-left: -280px; } }
@@ -601,7 +606,7 @@
     <button type="button" class="vx-back" tabindex="-1" data-t-aria="close" onclick="closeRandomSheet()"></button>
     <div class="vx-sheet">
         <div class="flex justify-between items-center"><h2 class="text-xl font-bold" data-t="rnd_title"></h2><button type="button" onclick="closeRandomSheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button></div>
-        <div class="vx-plate" id="rndPlate"><img id="rndImg" alt=""></div>
+        <div id="rndCar" class="vx-car" onscroll="if(!_rndRolling)paintCarousel()"></div>
         <h3 id="rndName" class="text-2xl font-bold mt-4" aria-live="polite"></h3>
         <div id="rndPrice" class="text-xl font-bold text-orange-600"></div>
         <p id="rndSub" class="text-base text-gray-600 mt-0.5 mb-4"></p>
@@ -612,12 +617,11 @@
 
 <div id="ticketOverlay" class="vx-hide" onclick="if(_ticketDone)_ticketDone()">
     <div id="tkSay" class="vx-say" role="status"></div>
-    <div id="tkMove" class="vx-tk vx-move"><div id="tkPaper"><div class="vx-paper">
+    <div id="tkMove" class="vx-tk"><div id="tkPaper"><div class="vx-paper">
         <div class="vx-row" style="align-items:baseline"><span id="tkWho" style="font-size:24px;font-weight:700"></span><span id="tkAt" style="font-size:15px;color:#6E717D"></span></div>
         <div class="vx-dash"></div><div id="tkLines"></div><div class="vx-dash"></div>
         <div class="vx-row" style="font-size:20px;font-weight:700"><span data-t="total_net"></span><span id="tkNet"></span></div>
-    </div></div></div>
-    <div id="tkPaw" class="vx-paw vx-move" aria-hidden="true"><div><svg viewBox="0 60 460 452" width="100%" height="100%" aria-hidden="true" style="display: block; overflow: visible"><g transform="translate(209.5 322) rotate(5) scale(1.1) translate(-249.5 -169)"><rect transform="translate(150.75 257.2) rotate(-74.7)" x="-1349.25" y="-75.2" width="1500" height="150.4" rx="9.6" fill="#2B2A2D"/><rect transform="translate(202.7 280.2) rotate(-58)" x="-1349.3" y="-75.2" width="1500" height="150.4" rx="9.6" fill="#2B2A2D"/><ellipse transform="translate(235 136)" rx="124" ry="124" fill="#2B2A2D"/><ellipse transform="translate(233.6 69.6)" rx="69.6" ry="69.6" fill="#2B2A2D"/><ellipse transform="translate(284.6 92.6)" rx="69.6" ry="69.6" fill="#2B2A2D"/><ellipse transform="translate(183.7 67.6) rotate(94.2)" rx="26.7" ry="20.6" fill="#FFFFFF"/><ellipse transform="translate(241.4 50.2) rotate(107.17)" rx="27.4" ry="21.2" fill="#FFFFFF"/><ellipse transform="translate(293.4 72.2) rotate(120.13)" rx="27.4" ry="21.2" fill="#FFFFFF"/><ellipse transform="translate(319.7 126.6) rotate(133.1)" rx="26.7" ry="20.6" fill="#FFFFFF"/><ellipse transform="translate(189 136)" rx="32" ry="32" fill="#FFFFFF"/><ellipse transform="translate(236.6 130.6)" rx="41.6" ry="41.6" fill="#FFFFFF"/><ellipse transform="translate(265 170)" rx="32" ry="32" fill="#FFFFFF"/><rect transform="translate(222.2 165) rotate(23.65)" x="-45.2" y="-30" width="90.4" height="60" rx="11.2" fill="#FFFFFF"/><rect transform="translate(200.4 213.6) rotate(23.65)" x="-48.4" y="-15.6" width="96.8" height="31.2" rx="9.6" fill="#FFFFFF"/></g></svg></div></div>
+    </div></div><div id="tkFold" aria-hidden="true"></div><div id="tkTrail" aria-hidden="true"><i style="left:27%;top:12px;height:110px"></i><i style="left:49.3%;top:18px;height:170px"></i><i style="left:71%;top:12px;height:110px"></i></div></div>
 </div>
 <input type="hidden" id="tableNumber" value="">
 
@@ -2475,72 +2479,217 @@ async function handleRejectedOrder(res) {
     showToast(t('generic_error'), 'error');
 }
 
-// ─── ตั๋วเข้าครัว ───
+// ─── บิลพับเป็นจรวดเข้าครัว ───
 let _ticketDone = null;
+const prefersLessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// พับกระดาษ: แต่ละชิ้นคือรูปหลายเหลี่ยมบนบิล + เมทริกซ์ตำแหน่งปัจจุบัน พับ = พลิกชิ้นที่อยู่ข้างเส้นพับ
+function createFolder(paper, stage) {
+    const W = paper.offsetWidth, H = paper.offsetHeight;
+    const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    const mul = (p, q) => [p[0] * q[0] + p[2] * q[1], p[1] * q[0] + p[3] * q[1], p[0] * q[2] + p[2] * q[3], p[1] * q[2] + p[3] * q[3], p[0] * q[4] + p[2] * q[5] + p[4], p[1] * q[4] + p[3] * q[5] + p[5]];
+    const clip = (poly, dist) => {
+        const out = [];
+        poly.forEach((p, i) => {
+            const q = poly[(i + 1) % poly.length], d = dist(p), e = dist(q);
+            if (d >= 0) out.push(p);
+            if ((d > 0 && e < 0) || (d < 0 && e > 0)) { const k = d / (d - e); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); }
+        });
+        return out;
+    };
+    const area = poly => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+    const draw = (pc, m, back, shade) => {
+        pc.el.style.transform = `matrix(${m.map(v => v.toFixed(4)).join(',')})`;
+        pc.el.lastChild.style.background = back ? '#F4EEDF' : 'transparent';
+        pc.el.lastChild.firstChild.style.opacity = shade;
+    };
+    let pieces = [];
+    const add = (poly, m, back, tone, atStart) => {
+        const el = document.createElement('div'), copy = paper.cloneNode(true), cover = document.createElement('div');
+        copy.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+        el.className = 'vx-piece';
+        cover.className = 'vx-cover';
+        cover.appendChild(document.createElement('i'));
+        el.style.clipPath = `polygon(${poly.map(p => `${p[0].toFixed(2)}px ${p[1].toFixed(2)}px`).join(',')})`;
+        el.append(copy, cover);
+        const pc = { poly, m, back, tone, el };
+        if (atStart) stage.prepend(el); else stage.appendChild(el);
+        draw(pc, m, back, tone);
+        return pc;
+    };
+    pieces.push(add([[0, 0], [W, 0], [W, H], [0, H]], [1, 0, 0, 1, 0, 0], false, 0));
+
+    return {
+        W, H,
+        // ตัดชิ้นตามเส้นพับ แล้วคืนฟังก์ชันหมุนชิ้นนั้น (k: 0 = ยังไม่พับ, 1 = พับสุด)
+        fold(P, nx, ny, tone) {
+            const side = p => (p[0] - P[0]) * nx + (p[1] - P[1]) * ny, stay = [], moving = [];
+            pieces.forEach(pc => {
+                const d = p => side(apply(pc.m, p)), out = clip(pc.poly, d), keep = clip(pc.poly, p => -d(p));
+                if (out.length < 3 || area(out) < 1) { stay.push(pc); return; }
+                pc.el.remove();
+                if (keep.length > 2 && area(keep) > 1) stay.push({ ...pc, poly: keep });
+                moving.push({ ...pc, poly: out });
+            });
+            stage.textContent = '';
+            const rebuild = l => l.map(pc => add(pc.poly, pc.m, pc.back, pc.tone));
+            pieces = rebuild(stay);
+            const mv = rebuild(moving);
+            let flipped = false;
+            const settle = () => { mv.reverse().forEach(pc => stage.appendChild(pc.el)); flipped = true; };
+            pieces = pieces.concat(mv);
+            const from = mv.map(pc => ({ m: pc.m, back: pc.back, tone: pc.tone }));
+            return k => {
+                const c = Math.cos(k * Math.PI), s = 1 - c, d = P[0] * nx + P[1] * ny;
+                const f = [1 - s * nx * nx, -s * nx * ny, -s * nx * ny, 1 - s * ny * ny, s * d * nx, s * d * ny];
+                if (c < 0 && !flipped) { settle(); pieces = pieces.filter(p => !mv.includes(p)).concat(mv); from.reverse(); }
+                mv.forEach((pc, i) => {
+                    pc.m = mul(f, from[i].m);
+                    pc.back = c < 0 ? !from[i].back : from[i].back;
+                    pc.tone = c < 0 ? tone : from[i].tone;
+                    draw(pc, pc.m, pc.back, pc.tone + Math.sin(k * Math.PI) * .16);
+                });
+            };
+        }
+    };
+}
+
 function playTicket(lines, net) {
-    const el = document.getElementById('ticketOverlay'), tk = document.getElementById('tkMove'), paper = document.getElementById('tkPaper'), paw = document.getElementById('tkPaw'), say = document.getElementById('tkSay');
-    document.getElementById('tkWho').textContent = document.getElementById('table-display-number').textContent;
-    document.getElementById('tkAt').textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-    document.getElementById('tkLines').innerHTML = lines.slice(0, 6).map(l => `<div class="vx-row" style="padding:5px 0;font-size:17px;font-weight:500"><span>${esc(l.name)}</span><span>×${l.qty}</span></div>`).join('') + (lines.length > 6 ? `<div style="font-size:15px">+${lines.length - 6}</div>` : '');
-    document.getElementById('tkNet').textContent = money(net);
+    const $ = id => document.getElementById(id);
+    const el = $('ticketOverlay'), move = $('tkMove'), paper = $('tkPaper'), stage = $('tkFold'), trail = $('tkTrail'), say = $('tkSay');
+    $('tkWho').textContent = $('table-display-number').textContent;
+    $('tkAt').textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    $('tkLines').innerHTML = lines.slice(0, 5).map(l => `<div class="vx-row" style="padding:5px 0;font-size:17px;font-weight:500"><span>${esc(l.name)}</span><span>×${l.qty}</span></div>`).join('') + (lines.length > 5 ? `<div style="font-size:15px">+${lines.length - 5}</div>` : '');
+    $('tkNet').textContent = money(net);
     say.textContent = t('tk_print');
-    tk.style.transform = ''; paw.style.transform = '';
+    stage.textContent = '';
+    paper.style.visibility = '';
+    trail.style.opacity = 0;
+    move.style.transform = '';
     paper.classList.remove('vx-print'); void paper.offsetWidth; paper.classList.add('vx-print');
     el.classList.remove('vx-hide');
+    move.style.top = `${Math.max(24, (window.innerHeight - 130 - paper.offsetHeight) / 2)}px`;
 
     return new Promise(resolve => {
-        const timers = [];
-        const finish = () => { timers.forEach(clearTimeout); el.classList.add('vx-hide'); _ticketDone = null; resolve(); };
+        let raf = 0, timer = 0;
+        const finish = () => { cancelAnimationFrame(raf); clearTimeout(timer); el.classList.add('vx-hide'); stage.textContent = ''; _ticketDone = null; resolve(); };
         _ticketDone = finish;
-        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { say.textContent = t('sent_ok'); timers.push(setTimeout(finish, 1400)); return; }
-        timers.push(setTimeout(() => { paw.style.transform = 'none'; tk.style.transform = 'rotate(-3deg)'; say.textContent = t('tk_paw'); if (navigator.vibrate) navigator.vibrate(15); }, 1300));
-        timers.push(setTimeout(() => { tk.style.transform = 'translateY(-110vh) rotate(-6deg)'; paw.style.transform = 'translateY(-110vh)'; }, 2250));
-        timers.push(setTimeout(finish, 2800));
+        if (prefersLessMotion()) { say.textContent = t('sent_ok'); timer = setTimeout(finish, 1400); return; }
+        timer = setTimeout(finish, 4200); // กันค้างถ้าสลับแอประหว่างเล่น
+
+        const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+        const part = (now, a, b) => Math.min(1, Math.max(0, (now - a) / (b - a)));
+        const A = Math.PI / 8, C = Math.cos(A), S = Math.sin(A), R = Math.SQRT1_2;
+        let folder, folds = [], start = 0, launched = false;
+        // [เริ่ม, จบ, เส้นพับ] มุมบนสองข้างพับเข้ากลาง แล้วพับปีกซ้าย-ขวา
+        const plan = [
+            [1150, 1500, f => f.fold([f.W / 2, 0], -R, -R, .05)],
+            [1290, 1640, f => f.fold([f.W / 2, 0], R, -R, .05)],
+            [1660, 1980, f => f.fold([f.W / 2, 0], -C, -S, 0)],
+            [1840, 2160, f => f.fold([f.W / 2, 0], C, -S, .09)]
+        ];
+        const frame = now => {
+            if (!start) start = now;
+            const ms = now - start;
+            plan.forEach(([a, b, make], i) => {
+                if (ms < a) return;
+                if (!folder) { folder = createFolder(paper.firstElementChild, stage); paper.style.visibility = 'hidden'; }
+                // เริ่มรอยพับใหม่ต้องให้รอยก่อนหน้าเรียบสนิทก่อน
+                if (!folds[i]) { for (let j = 0; j < i; j++) if (!folds[j].done) { folds[j](1); folds[j].done = true; } folds[i] = make(folder); }
+                if (!folds[i].done) { const k = part(ms, a, b); folds[i](ease(k)); if (k === 1) folds[i].done = true; }
+            });
+            if (ms > 2160) {
+                const back = ease(part(ms, 2160, 2460)), go = Math.pow(part(ms, 2460, 2960), 2.4), dist = window.innerHeight * 1.35;
+                if (go > 0 && !launched) { launched = true; say.textContent = t('tk_paw'); if (navigator.vibrate) navigator.vibrate(15); }
+                const deg = 14 * back, rad = deg * Math.PI / 180, along = go * dist - back * 46;
+                move.style.transform = `translate(${(Math.sin(rad) * along).toFixed(1)}px,${(-Math.cos(rad) * along).toFixed(1)}px) rotate(${deg.toFixed(2)}deg) scale(${(1 - .26 * back).toFixed(3)},${(1 - .06 * back + .1 * go).toFixed(3)})`;
+                trail.style.opacity = Math.min(1, go * 8);
+            }
+            if (ms > 3350) { finish(); return; }
+            raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
     });
 }
 
-// ─── เลือกไม่ถูก? ───
-let _rndItem = null, _rndTimer = null;
+// ─── เลือกไม่ถูก? (วงล้อเลื่อน) ───
+let _rndItem = null, _rndRaf = 0, _rndList = [], _rndAt = -1, _rndRolling = false;
 function randomPool() {
     const skip = ['น้ำ', 'ข้าว', 'โอ้เอ๋ว', 'หมูกระทะ', 'โปรโมชัน'];
     return Object.values(flatMenu).filter(m => !skip.includes(m.station) && isListedItem(m) && isOrderableItem(m) && !/^เพิ่ม/.test(m.item.th));
 }
-function showRandom(m, rolling) {
-    _rndItem = rolling ? null : m;
-    const img = document.getElementById('rndImg');
-    img.onerror = () => { img.onerror = null; img.src = placeholderImage; };
-    img.src = m.imageURL || placeholderImage;
-    document.getElementById('rndPlate').classList.toggle('vx-jig', rolling);
+function rndStep() { const c = document.getElementById('rndCar').children; return c.length > 1 ? c[1].offsetLeft - c[0].offsetLeft : 1; }
+function paintCarousel() {
+    const car = document.getElementById('rndCar'), pos = car.scrollLeft / rndStep(), at = Math.max(0, Math.min(_rndList.length - 1, Math.round(pos)));
+    for (let i = Math.max(0, at - 4); i <= Math.min(_rndList.length - 1, at + 4); i++) {
+        const near = Math.max(0, 1 - Math.abs(i - pos));
+        car.children[i].style.transform = `scale(${(.7 + .3 * near).toFixed(3)})`;
+        car.children[i].style.opacity = (.45 + .55 * near).toFixed(3);
+    }
+    if (at !== _rndAt) { _rndAt = at; showRandom(); }
+}
+function showRandom() {
+    const m = _rndList[_rndAt];
+    if (!m) return;
+    _rndItem = _rndRolling ? null : m;
+    [...document.getElementById('rndCar').children].forEach((c, i) => c.classList.toggle('on', !_rndRolling && i === _rndAt));
     document.getElementById('rndName').textContent = nameOf(m.item);
-    document.getElementById('rndPrice').textContent = rolling ? '…' : money(basePriceOf(m));
+    document.getElementById('rndPrice').textContent = money(basePriceOf(m));
     const had = canTrackOrders() ? hadCount[m.item.th] : 0;
-    document.getElementById('rndSub').textContent = rolling ? t('rnd_rolling') : had ? `${t('had_long')} ${had}` : t('rnd_sub');
-    document.getElementById('rndTake').disabled = rolling;
+    document.getElementById('rndSub').textContent = _rndRolling ? t('rnd_rolling') : had ? `${t('had_long')} ${had}` : t('rnd_sub');
+    document.getElementById('rndTake').disabled = _rndRolling;
+}
+function stopCarousel() {
+    cancelAnimationFrame(_rndRaf);
+    _rndRolling = false;
+    const car = document.getElementById('rndCar');
+    car.classList.remove('spin');
+    document.getElementById('rndName').setAttribute('aria-live', 'polite');
 }
 function spinRandom() {
-    const pool = randomPool();
+    const pool = randomPool(), car = document.getElementById('rndCar');
     if (!pool.length) return false;
-    clearTimeout(_rndTimer);
-    const prev = _rndItem && _rndItem.item.th, choices = pool.filter(m => m.item.th !== prev);
-    const pick = (choices.length ? choices : pool)[Math.floor(Math.random() * (choices.length || pool.length))];
-    if (pool.length < 2 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { showRandom(pick, false); return true; }
-    let i = 0, at = Math.floor(Math.random() * pool.length);
-    const step = () => {
-        i++;
-        if (i >= 15) { showRandom(pick, false); if (navigator.vibrate) navigator.vibrate(15); return; }
-        showRandom(pool[(at + i) % pool.length], true);
-        _rndTimer = setTimeout(step, 60 + i * i * 1.1);
+    cancelAnimationFrame(_rndRaf);
+    const shown = _rndList[_rndAt], first = shown && pool.find(m => m.item.th === shown.item.th);
+    const deck = pool.filter(m => m !== first);
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    _rndList = (first ? [first] : []).concat(deck).slice(0, 26);
+    const stop = Math.max(0, _rndList.length - 4) || _rndList.length - 1; // เหลือจานถัดไปให้ปัดดูต่อได้
+    car.innerHTML = _rndList.map((m, i) => `<button type="button" tabindex="-1" aria-label="${esc(nameOf(m.item))}" onclick="pickCarousel(${i})"><img src="${esc(m.imageURL || placeholderImage)}" alt="" draggable="false" onerror="this.onerror=null;this.src=placeholderImage"></button>`).join('');
+    car.style.paddingInline = `${(car.clientWidth - car.children[0].offsetWidth) / 2 + 12}px`;
+    _rndAt = -1;
+    const target = stop * rndStep();
+    car.classList.add('spin');
+    if (stop === 0 || prefersLessMotion()) { car.scrollLeft = target; stopCarousel(); paintCarousel(); showRandom(); return true; }
+    _rndRolling = true;
+    document.getElementById('rndName').setAttribute('aria-live', 'off');
+    car.scrollLeft = 0;
+    paintCarousel();
+    let start = 0;
+    const roll = now => {
+        if (!start) start = now;
+        const k = Math.min(1, (now - start) / 2600);
+        car.scrollLeft = target * (1 - Math.pow(1 - k, 4));
+        if (k < 1) { paintCarousel(); _rndRaf = requestAnimationFrame(roll); return; }
+        stopCarousel();
+        paintCarousel();
+        showRandom();
+        if (navigator.vibrate) navigator.vibrate(15);
     };
-    step();
+    _rndRaf = requestAnimationFrame(roll);
     return true;
 }
+function pickCarousel(i) {
+    if (!_rndRolling) document.getElementById('rndCar').scrollTo({ left: i * rndStep(), behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+}
 function openRandomSheet() {
-    if (!spinRandom()) return;
+    if (!randomPool().length) return;
     document.getElementById('randomSheet').classList.remove('vx-hide');
     document.body.classList.add('overflow-hidden');
+    spinRandom();
 }
 function closeRandomSheet() {
-    clearTimeout(_rndTimer);
+    stopCarousel();
     document.getElementById('randomSheet').classList.add('vx-hide');
     document.body.classList.remove('overflow-hidden');
 }
