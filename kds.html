@@ -2,1848 +2,456 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>VETRES | ครัว</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237C8FE3'/%3E%3Cstop offset='100%25' stop-color='%236B7FD7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='5.3' fill='url(%23g)'/%3E%3Cpath fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.048 8.287 8.287 0 0 0 9 9.6a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z'/%3E%3Cpath fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.546 5.974 5.974 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z'/%3E%3C/svg%3E">
-    <link href="./dist/output.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="./vetres.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- QR code generator (ใช้กับ modal ลิงก์) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="./vetres.js"></script>
     <style>
-        /* ────────────────────────────────────────
-           DESIGN TOKENS — shared with admin.html / staff.html / index.html
-           ──────────────────────────────────────── */
-        :root {
-            --bg: #09090b;
-            --surface: #101013;
-            --surface-2: #131316;
-            --surface-hover: #17171b;
+        body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+        header { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: calc(14px + env(safe-area-inset-top)) 20px 10px 12px; }
+        h1 { font: 600 24px var(--sans); white-space: nowrap; }
+        main { flex: 1 1 auto; display: flex; flex-direction: column; padding: 8px 20px 140px; }
+        #board { columns: 320px 3; column-gap: 22px; }
+        #board.rush { columns: 250px 4; column-gap: 16px; }
+        #board.big { columns: 440px 2; } #board.none { columns: auto; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+        .tk { break-inside: avoid; margin-bottom: 22px; transition: opacity .2s; }
+        .rush .tk { margin-bottom: 16px; }
+        .tk h2 { font: 600 26px/1.15 var(--sans); overflow-wrap: anywhere; }
+        .tk .min { display: block; font: 600 28px/1 var(--mono); }
+        .it { position: relative; overflow: hidden; margin: 0 -18px; border-top: 1px dashed var(--perf); touch-action: pan-y; }
+        .it .in { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--paper); transition: transform .18s; }
+        .edge .it { margin: 0 -16px; } .edge .it .in { padding-inline: 16px; }
+        .it.hl .in { background: color-mix(in srgb, var(--stamp) 16%, var(--paper)); }
+        .hold { flex: 1 1 auto; min-width: 0; min-height: 56px; margin: -6px 0 -6px -8px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; color: var(--print); font: 600 20px/1.3 var(--sans); }
+        .serve { flex: 0 0 auto; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--ok); color: var(--onstamp); transition: transform .1s; }
+        .serve:active { transform: scale(.92); }
+        .del { position: absolute; top: 0; right: 0; bottom: 0; width: 104px; border: 0; background: var(--err); color: var(--onstamp); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 15px var(--sans); }
+        .stamp { flex: 0 0 auto; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ok); outline: 1px solid var(--ok); outline-offset: -6px; border-radius: 50%; color: var(--ok); font: 600 16px var(--sans); transform: rotate(-10deg); animation: stampIn .4s cubic-bezier(.3,1.4,.5,1) both; }
+        .done .hold { color: var(--ok); }
+        @keyframes stampIn { 0% { transform: rotate(-10deg) scale(2.2); opacity: 0; } 60% { transform: rotate(-10deg) scale(.95); opacity: 1; } }
+        .printIn { animation: printIn 1s steps(16) both; } @keyframes printIn { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
+        .rush .tk h2 { font-size: 21px; } .rush .min { font-size: 22px; } .rush .hold { font-size: 17px; min-height: 48px; } .rush .serve { width: 48px; height: 48px; } .rush .it .in { padding-block: 9px; gap: 8px; }
+        .big .tk h2 { font-size: 34px; } .big .min { font-size: 36px; } .big .hold { font-size: 27px; } .big .chip, .big .note { font-size: 18px; } .big .serve { width: 72px; height: 72px; }
+        .filter.on { border-color: var(--stamp); color: var(--stamp); }
 
-            --border: rgba(255, 255, 255, 0.06);
-            --border-strong: rgba(255, 255, 255, 0.16);
+        /* จำนวนที่เหลือ */
+        #stockBar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 14px; }
+        .stk { color: var(--print); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--paper); font: 500 15px var(--sans); }
+        .stk b { font: 600 18px var(--mono); color: var(--stamp); } .stk.low b { color: var(--err); }
+        .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
+        .nums button { color: var(--print); min-height: 60px; border: 1px solid var(--fline); border-radius: 10px; background: var(--field); font: 600 22px var(--mono); }
+        .nums button[aria-pressed=true] { background: var(--stamp); border-color: var(--stamp); color: var(--onstamp); }
+        .left { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--fline); border-radius: 8px; background: var(--field); }
+        .left button { width: 42px; height: 42px; border: 0; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; }
+        .left .n { width: 44px; font: 600 18px var(--mono); }
+        .thumb { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 8px; background: var(--soft); object-fit: cover; }
+        .op { min-height: 42px; padding: 0 12px; margin: 6px 6px 0 0; border-radius: 21px; font: 500 14px var(--sans); background: var(--stampsoft); color: var(--stamp); border: 1px solid transparent; }
+        .op[aria-pressed=false] { background: transparent; color: var(--dim); border: 1px dashed var(--perf); text-decoration: line-through; }
+        .stat { flex: 1 1 0; padding: 14px 16px; border-radius: 10px; background: var(--soft); } .stat b { display: block; font: 600 24px var(--mono); }
 
-            --text: #f5f6fa;
-            --text-dim: #8c90a3;
-            --text-faint: #55565c;
+        #batch { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 16px; max-width: calc(100vw - 24px); padding: 10px 8px 10px 20px; border-radius: 12px; border: 1.5px solid var(--stamp); background: var(--paper); box-shadow: 0 12px 30px var(--shadow); }
+        #cheer { position: fixed; left: 18px; bottom: -30px; z-index: 45; width: 130px; height: 150px; pointer-events: none; animation: pawUp .7s cubic-bezier(.3,1.3,.5,1) both; } @keyframes pawUp { 0% { transform: translateY(110%) rotate(18deg); } 70% { transform: translateY(-6%) rotate(14deg); } 100% { transform: rotate(16deg); } }
+        #cheerCard { position: fixed; left: 160px; bottom: 60px; z-index: 45; padding: 14px 20px; border-radius: 12px; background: var(--paper); color: var(--print); box-shadow: 0 12px 30px var(--shadow); font: 600 18px var(--sans); }
 
-            --accent: #6B7FD7;
-            --accent-hover: #7C8FE3;
-            --accent-active: #93A5F3;
-            --accent-glow: rgba(107, 127, 215, 0.18);
-            --accent-soft: rgba(107, 127, 215, 0.12);
-            --accent-soft-strong: rgba(107, 127, 215, 0.2);
-
-            --danger: #f1666a;
-            --success: #4fb783;
-            --warning: #d9a441;
-            --violet: #a78bd6;
-
-            --ease-premium: cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-
-        body { font-family: 'Geist', 'IBM Plex Sans Thai', sans-serif; background-color: var(--bg); color: var(--text); overflow-x: hidden; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-        /* Heroicons outline icon sizing helper */
-        .hi { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; }
-        .spin { animation: spin-icon 1s linear infinite; }
-        @keyframes spin-icon { to { transform: rotate(360deg); } }
-
-        /* --- Brand mark (เหมือนกับ staff.html เพื่อความสม่ำเสมอของ UI) --- */
-        .kds-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
-        .kds-brand-mark {
-            width: 34px;
-            height: 34px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9px;
-            color: #fff;
-            background: linear-gradient(135deg, var(--accent-hover), var(--accent));
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 5px 14px rgba(107, 127, 215, 0.20);
-            flex-shrink: 0;
-        }
-
-        /* --- Icon mark: โครงสร้างเดียวกับ .kds-brand-mark ใช้ร่วมกันทุกไอคอนแบบแอป --- */
-        /* ขนาด/สี (linear-gradient) กำหนดต่อจุดผ่าน inline style, ใช้คลาสนี้แค่โครงสร้าง */
-        .icon-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 26%;
-            color: #fff;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 5px 14px rgba(0, 0, 0, 0.25);
-            flex-shrink: 0;
-        }
-
-        /* --- Time Aura: ขอบเรืองแสงตามความด่วน --- */
-        .aura-normal { border-color: var(--border-strong); }
-        .aura-warning { 
-            border-color: rgba(217, 164, 65, 0.55); 
-            box-shadow: 0 0 20px rgba(217, 164, 65, 0.2); 
-        }
-        .aura-danger { 
-            border-color: rgba(241, 102, 106, 0.8); 
-            box-shadow: 0 0 30px rgba(241, 102, 106, 0.4); 
-            animation: breathing-aura 2s infinite; 
-        }
-
-        @keyframes breathing-aura {
-            0%, 100% { box-shadow: 0 0 20px rgba(241, 102, 106, 0.2); }
-            50% { box-shadow: 0 0 40px rgba(241, 102, 106, 0.5); }
-        }
-        /* --- Item Row & Swipe Design --- */
-        .item-wrapper {
-            position: relative;
-            overflow: hidden;
-            border-radius: 14px;
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-            min-height: 90px;
-            display: flex;
-            align-items: center;
-        }
-
-        .item-foreground {
-            position: relative;
-            z-index: 20;
-            width: 100%;
-            background: var(--surface-2);
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 16px 12px 16px 20px;
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            border-radius: inherit;
-        }
-
-        /* ส่วนเนื้อหาที่เลื่อนได้ */
-        .item-main {
-            flex: 1;
-            padding: 16px 20px;
-            z-index: 10;
-            background: var(--surface-2);
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .serve-btn-modern {
-            width: 56px; /* ขนาดสี่เหลี่ยมที่พอดีมือ — ห้ามลดขนาด */
-            height: 56px;
-            background-color: var(--success);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            border-radius: 14px;
-            z-index: 20;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 12px rgba(79, 183, 131, 0.25);
-            flex-shrink: 0;
-        }
-
-        .serve-btn-modern:active {
-            transform: scale(0.9);
-            filter: brightness(0.9);
-        }
-
-        /* ปุ่มยกเลิก (ซ่อนอยู่ข้างหลัง) */
-        .cancel-action-btn {
-            position: absolute;
-            right: 12px; /* วางในตำแหน่งเดียวกับปุ่มเสิร์ฟแต่คนละเลเยอร์ */
-            width: 56px;
-            height: 56px;
-            background-color: var(--danger);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            border-radius: 14px;
-            z-index: 10;
-            box-shadow: 0 4px 12px rgba(241, 102, 106, 0.25);
-        }
-
-        .item-info { flex: 1; min-width: 0; }
-
-        /* เอฟเฟกต์สำหรับคอมพิวเตอร์ (Hover & Reveal) */
-        @media (hover: hover) {
-            .item-wrapper:hover .item-foreground {
-                transform: translateX(-80px);
-            }
-        }
-        /* --- Header Backgrounds: สไตล์เดียวกับ accent palette --- */
-        .header-dinein { 
-            background: linear-gradient(135deg, var(--accent), #4d5db0);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        } 
-        .header-takehome { 
-            background: linear-gradient(135deg, var(--success), #2f7d5c);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        } 
-        .header-staff { 
-            background: linear-gradient(135deg, var(--violet), #6d4fa3);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        /* --- Note Box: กรอบหมายเหตุแบบพรีเมียม --- */
-        /* --- Note: ข้อความ caption กลืนกับการ์ด ไม่ใช่กล่องเด่นแยกออกมา --- */
-        .note-container {
-            display: flex;
-            align-items: flex-start;
-            gap: 6px;
-            margin-top: 6px;
-            width: fit-content;
-            max-width: 100%;
-            box-sizing: border-box;
-        }
-
-        .item-row { border-bottom: 1px dashed var(--border-strong); }
-        .item-row:last-child { border-bottom: none; }
-
-        /* Sidebar: ต้องทึบและอยู่บนสุด */
-        .sidebar { 
-            position: fixed;
-            top: 0; right: 0; bottom: 0;
-            width: 420px; 
-            background: var(--surface) !important;
-            border-left: 1px solid var(--border-strong); 
-            display: flex !important; 
-            flex-direction: column; 
-            z-index: 100;
-            box-shadow: -20px 0 60px rgba(0,0,0,0.5);
-            transform: translateX(100%); 
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        /* Backdrop: ความมืด/เบลอเท่ากับ modal-backdrop ของ admin.html / staff.html */
-        #sidebar-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(4, 5, 9, 0.46);
-            backdrop-filter: blur(4px) saturate(115%);
-            -webkit-backdrop-filter: blur(4px) saturate(115%);
-            z-index: 90;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.4s ease;
-        }
-
-        #sidebar-backdrop.active { opacity: 1; pointer-events: auto; }
-        .sidebar-active { transform: translateX(0); }
-
-        /* Drill-down navigation */
-        .panel-stack { position: relative; flex: 1; overflow: hidden; }
-        .panel { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); transition: transform 0.3s cubic-bezier(0.36, 0.66, 0.04, 1); }
-        .panel.slide-out-left { transform: translateX(-100%); }
-        .panel.slide-out-right { transform: translateX(100%); }
-        
-        /* Sidebar header (with back button on detail panels) */
-        .sidebar-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-        .back-btn { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; color: var(--text-dim); cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
-        .back-btn:hover { background: rgba(255,255,255,0.1); color: white; }
-        .sidebar-title { font-size: 1.05rem; font-weight: 600; color: var(--text); flex: 1; }
-        
-        /* Menu list rows (level 0) — Raycast-card style: app icon + title + arrow, minimal (no subtitle) */
-        .nav-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; cursor: pointer; transition: all 0.2s; border-bottom: 1px solid var(--border); }
-        .nav-row:hover { background: rgba(255,255,255,0.03); }
-        .nav-icon { width: 44px; height: 44px; font-size: 1.1rem; }
-        .nav-text { flex: 1; }
-        .nav-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
-        .nav-arrow { color: var(--text-faint); font-size: 0.8rem; }
-
-        /* Sales card */
-        .stat-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border-strong); border-radius: 14px; padding: 16px; }
-        .stat-value { font-size: 2rem; font-weight: 700; color: var(--accent-active); line-height: 1.1; }
-        .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-top: 4px; }
-
-        .top-item-row { padding: 10px 14px; background: rgba(255,255,255,0.02); border-radius: 10px; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; }
-        .top-item-row:hover { background: rgba(255,255,255,0.04); }
-        .top-rank { width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; }
-        .top-rank-1 { background: var(--warning); color: #2a1c05; }
-        .top-rank-2 { background: #9ca3af; color: #1f2937; }
-        .top-rank-3 { background: #b45309; color: #fff7ed; }
-        .top-rank-other { background: rgba(255,255,255,0.08); color: var(--text-dim); }
-
-        /* History row */
-        .history-row { background: var(--surface-2); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); }
-
-        /* Menu config row */
-        .menu-row { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
-        .menu-row select { background: var(--surface-2); border: 1px solid var(--border-strong); padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; outline: none; color: var(--text-dim); cursor: pointer; }
-        
-        /* Option toggles (ในหน้าแก้ไขเมนู) */
-        .options-section { margin-top: 10px; padding: 10px 12px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--border); }
-        .options-group-label { font-size: 0.7rem; color: var(--text-dim); font-weight: 500; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
-        .choice-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: rgba(79,183,131,0.1); color: var(--success); border-radius: 8px; font-size: 0.75rem; cursor: pointer; user-select: none; transition: all 0.2s; margin: 2px; border: 1px solid rgba(79,183,131,0.2); }
-        .choice-toggle:hover { background: rgba(79,183,131,0.18); }
-        .choice-toggle.disabled { background: rgba(241,102,106,0.08); color: var(--danger); border-color: rgba(241,102,106,0.2); text-decoration: line-through; }
-        .choice-toggle.disabled:hover { background: rgba(241,102,106,0.15); }
-        .choice-toggle .icon { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }
-        
-        .menu-row .options-toggle-btn { font-size: 0.7rem; padding: 4px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-active); border: 1px solid rgba(107,127,215,0.25); cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px; }
-        .menu-row .options-toggle-btn:hover { background: var(--accent-soft-strong); }
-        .menu-row .options-toggle-btn.expanded { background: var(--accent-soft-strong); }
-
-        /* Pax badge */
-        .pax-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: rgba(255,255,255,0.1); border-radius: 8px; font-size: 0.75rem; color: var(--text-dim); }
-        
-        /* Option chips (in order card) */
-        .option-chip { display: inline-block; padding: 2px 8px; background: var(--accent-soft); color: var(--accent-active); border-radius: 6px; font-size: 0.7rem; margin: 2px 4px 2px 0; }
-        
-        /* Header icon button */
-        .icon-btn { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; cursor: pointer; }
-        .icon-btn:hover { transform: translateY(-1px); }
-
-
-        /* ════════════════════════════════════════
-           🔌 CONNECTION STATUS
-           ════════════════════════════════════════ */
-        .conn-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-left: 12px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-family: 'Geist', 'IBM Plex Sans Thai', sans-serif;
-            font-size: 10.5px;
-            font-weight: 600;
-            line-height: 1;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #fca5a5;
-            background: rgba(241, 102, 106, 0.12);
-            border: 1px solid rgba(241, 102, 106, 0.32);
-            white-space: nowrap;
-            vertical-align: middle;
-        }
-        .conn-badge.is-hidden { display: none; }
-        .conn-dot {
-            width: 6px; height: 6px; border-radius: 50%;
-            background: var(--danger);
-            animation: conn-pulse 1.9s var(--ease-premium) infinite;
-        }
-        @keyframes conn-pulse {
-            0%   { box-shadow: 0 0 0 0 rgba(241, 102, 106, 0.55); }
-            70%  { box-shadow: 0 0 0 7px rgba(241, 102, 106, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(241, 102, 106, 0); }
-        }
-
-        .offline-banner {
-            position: fixed;
-            top: 14px; left: 50%;
-            transform: translateX(-50%) translateY(-14px);
-            z-index: 300;
-            display: flex;
-            align-items: flex-start;
-            gap: 13px;
-            width: min(calc(100vw - 24px), 460px);
-            box-sizing: border-box;
-            padding: 14px 14px 14px 16px;
-            border-radius: 16px;
-            background: #1a1113;
-            border: 1px solid rgba(241, 102, 106, 0.34);
-            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-            opacity: 0; visibility: hidden; pointer-events: none;
-            transition: opacity 240ms var(--ease-premium), transform 240ms var(--ease-premium), visibility 240ms;
-        }
-        .offline-banner.is-open {
-            opacity: 1; visibility: visible; pointer-events: auto;
-            transform: translateX(-50%) translateY(0);
-        }
-        .offline-banner-icon {
-            width: 34px; height: 34px; flex: 0 0 auto;
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            background: rgba(241, 102, 106, 0.14);
-            color: var(--danger);
-        }
-        .offline-banner-text { min-width: 0; flex: 1 1 auto; }
-        .offline-banner-text strong {
-            display: block; font-size: 14px; font-weight: 700;
-            color: var(--text); margin-bottom: 3px;
-        }
-        .offline-banner-text span {
-            display: block; font-size: 12.5px; line-height: 1.5; color: var(--text-dim);
-        }
-        .offline-banner-close {
-            width: 30px; height: 30px; flex: 0 0 auto;
-            border-radius: 9px;
-            display: flex; align-items: center; justify-content: center;
-            color: var(--text-faint);
-            background: rgba(255, 255, 255, 0.05);
-            border: none; cursor: pointer;
-            transition: all 160ms var(--ease-premium);
-        }
-        .offline-banner-close:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
-
-        /* ════════════════════════════════════════
-           🔗 LINK HUB — QR modal (มินิมอล: QR + ปุ่มคัดลอก)
-           ════════════════════════════════════════ */
-        .qr-box {
-            width: 232px; height: 232px;
-            margin: 0 auto;
-            padding: 14px;
-            box-sizing: border-box;
-            border-radius: 18px;
-            background: #ffffff;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .qr-box img, .qr-box canvas { width: 100% !important; height: 100% !important; display: block; }
-        .qr-box .qr-fallback {
-            font-size: 12px; line-height: 1.55; color: #52525b; text-align: center; padding: 0 8px;
-        }
-        .qr-copy-btn {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            margin-top: 18px;
-            padding: 9px 18px;
-            border-radius: 10px;
-            font-size: 12.5px; font-weight: 600;
-            color: var(--text-dim);
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-strong);
-            cursor: pointer;
-            transition: all 170ms var(--ease-premium);
-        }
-        .qr-copy-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
-        .qr-copy-btn.is-done {
-            color: var(--success);
-            background: rgba(79, 183, 131, 0.13);
-            border-color: rgba(79, 183, 131, 0.32);
-        }
-
-        /* Modal backdrop — ความมืด/เบลอเท่ากับ admin.html / staff.html */
-        .modal-backdrop-soft { background: rgba(4, 5, 9, 0.46); backdrop-filter: blur(4px) saturate(115%); -webkit-backdrop-filter: blur(4px) saturate(115%); }
+        /* เหล็กเสียบบิล: จานสุดท้ายเสร็จ บิลบินไปเสียบ */
+        #spike { position: fixed; right: 0; bottom: 0; z-index: 46; width: 300px; height: 340px; pointer-events: none; animation: spkRise 3s ease-out both; }
+        #spike .rod { position: absolute; left: 148px; bottom: 34px; width: 4px; height: 210px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, #8b8f9c, #d5d8e0 45%, #7b7f8c); }
+        #spike .rod.tip { z-index: 5; height: 60px; bottom: 184px; clip-path: polygon(50% 0, 100% 14%, 100% 100%, 0 100%, 0 14%); }
+        #spike .base { position: absolute; left: 100px; bottom: 20px; width: 100px; height: 16px; border-radius: 8px; background: var(--ink); }
+        #spike .bill { position: absolute; left: 75px; bottom: 96px; width: 150px; padding: 10px 12px 18px; font: 600 15px/1.3 var(--sans); transform: rotate(var(--r)); }
+        #spike .bill.new { z-index: 4; animation: spkFly 3s both; }
+        #spike .cnt { position: absolute; right: 16px; top: 0; padding: 6px 14px; border-radius: 12px; background: var(--paper); border: 1.5px solid var(--stamp); color: var(--print); font: 400 14px var(--sans); white-space: nowrap; }
+        #spike .cnt b { font: 600 20px var(--mono); color: var(--stamp); }
+        @keyframes spkRise { 0% { transform: translateY(340px); } 12%, 84% { transform: none; } 100% { transform: translateY(340px); } }
+        @keyframes spkFly { 0%, 6% { transform: translate(var(--fx), var(--fy)) rotate(0) scale(1.9); } 36% { transform: translate(0, -130px) rotate(var(--r)); } 47% { transform: rotate(var(--r)); } 50% { transform: translate(0, -5px) rotate(var(--r)); } 53%, 100% { transform: rotate(var(--r)); } }
+        @media (max-width: 640px) { header { padding-left: 6px; padding-right: 12px; } main { padding-inline: 12px; } #cheerCard { left: 130px; right: 12px; } }
+        @media (prefers-reduced-motion: reduce) { #spike, #cheer { display: none; } }
     </style>
 </head>
-<body class="h-screen flex flex-col">
-
-    <!-- HEADER -->
-    <!-- HEADER -->
-    <header class="flex justify-between items-center z-10 shrink-0" style="height: 72px; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--border);">
-        <div class="flex items-center" style="gap: 20px;">
-            <!-- ปุ่มย้อนกลับ (ไม่มีกรอบ) -->
-            <button onclick="window.location.href='index.html'" class="hover:bg-white/10 flex items-center justify-center transition-all" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.05);color:var(--text);border:none;">
-                <svg class="hi" style="width:20px;height:20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                </svg>
-            </button>
-
-            <!-- เส้นกั้นบางๆ -->
-            <div style="width:1px;height:28px;background:var(--border-strong);"></div>
-
-            <div class="kds-brand" aria-label="VetRestaurant Logo">
-                <div class="kds-brand-mark" aria-hidden="true">
-                    <svg class="hi" style="width:18px;height:18px;color:white;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.048 8.287 8.287 0 0 0 9 9.6a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.546 5.974 5.974 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z" />
-                    </svg>
-                </div>
-                <h1 class="text-2xl font-medium tracking-wide uppercase" style="color: var(--text);">
-                    <span id="stationName" class="leading-none">กำลังโหลด...</span>
-                    <span id="connBadge" class="conn-badge is-hidden" role="status" aria-live="polite"
-                        title="ไม่มีการเชื่อมต่ออินเทอร์เน็ต">
-                        <span class="conn-dot" aria-hidden="true"></span>Offline
-                    </span>
-
-                </h1>
-            </div>
+<body class="vt">
+    <header>
+        <div class="row" style="gap:6px;min-width:0">
+            <a href="index.html" class="ib t-dim" id="backBtn" aria-label="กลับหน้าแรก"></a>
+            <h1 id="stationName">ครัว</h1>
+            <span class="tag t-err" data-offline hidden style="margin-left:8px">ออฟไลน์</span>
         </div>
-
-        <div class="flex gap-3 items-center">
-            <!-- ส่วนออเดอร์ค้าง -->
-            <div id="activeOrdersCount" class="hidden md:flex items-center gap-2 mr-2" style="background:rgba(255,255,255,0.05); padding:0 16px; height:40px; border-radius:12px;">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5" style="color: var(--text-faint);">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m7.875 14.25 1.214 1.942a2.25 2.25 0 0 0 1.908 1.058h2.006c.776 0 1.497-.4 1.908-1.058l1.214-1.942M2.41 9h4.636a2.25 2.25 0 0 1 1.872 1.002l.164.246a2.25 2.25 0 0 0 1.872 1.002h2.092a2.25 2.25 0 0 0 1.872-1.002l.164-.246A2.25 2.25 0 0 1 16.954 9h4.636M2.41 9a2.25 2.25 0 0 0-.16.832V12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 12V9.832c0-.287-.055-.57-.16-.832M2.41 9a2.25 2.25 0 0 1 .382-.632l3.285-3.832a2.25 2.25 0 0 1 1.708-.786h8.43c.657 0 1.281.287 1.709.786l3.284 3.832c.163.19.291.404.382.632M4.5 20.25h15A2.25 2.25 0 0 0 21.75 18v-2.625c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125V18a2.25 2.25 0 0 0 2.25 2.25Z" />
-                </svg>
-                <span class="text-xs font-bold uppercase tracking-wider mt-0.5" style="color: var(--text-faint);">ออเดอร์ค้าง:</span>
-                <span id="activeCount" class="font-black text-lg" style="color: var(--text);">0</span>
-            </div>
-            
-            <!-- ส่วนปุ่ม Audio & Sidebar -->
-            <button onclick="toggleAudio()" id="btnAudio" class="flex items-center justify-center transition-all" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.05);color:var(--text-faint);border:none;">
-                <svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25M15.75 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h4.181l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06Z" />
-                </svg>
-            </button>
-            <button onclick="toggleSidebar()" id="btnSidebar" class="flex items-center justify-center transition-all active:scale-95" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.1);color:var(--text);border:none;">
-                <svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                </svg>
-            </button>
+        <div class="row" style="gap:4px">
+            <span class="tag" id="rushTag" hidden style="margin-right:6px;padding:4px 12px;color:var(--warn)">ช่วงเร่ง</span>
+            <span style="margin-right:10px;color:var(--muted);font-size:15px;white-space:nowrap">ค้าง <b class="mono" id="activeCount" style="color:var(--ink);font-size:17px">0</b> จาน</span>
+            <button type="button" class="btn filter" id="filterBtn" aria-haspopup="menu" onclick="openFilter(this)"></button>
+            <button type="button" class="ib" id="btnAudio" onclick="VT.sound.toggle()"></button>
+            <button type="button" class="btn" id="toolsBtn" onclick="openTools()"></button>
         </div>
     </header>
-
-    <!-- BODY: main board + sidebar -->
-    <div class="flex-1 flex overflow-hidden">
-        
-        <!-- MAIN BOARD -->
-        <main class="flex-1 p-6 overflow-y-auto bg-[#0a0a0a]">
-            <div id="boardContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
-                <div id="loadingState" class="col-span-full text-center py-20 text-xl hidden" style="color: var(--text-dim);">
-                    <svg class="hi spin" style="width:32px;height:32px;margin-bottom:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg><br>กำลังดึงออเดอร์...
-                </div>
-                <div id="emptyState" class="col-span-full text-center py-20 text-xl hidden" style="color: var(--text-faint);">
-                    <svg class="hi" style="width:64px;height:64px;margin-bottom:16px;color: var(--border-strong);" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" /></svg><br>ไม่มีออเดอร์ค้าง
-                </div>
-            </div>
-        </main>
-
-        <!-- Side Bar -->
-
-        <div id="sidebar-backdrop" onclick="toggleSidebar()"></div>
-
-        <aside id="sidebar" class="sidebar">
-            <div class="panel-stack">
-                
-                <div id="panel-home" class="panel">
-                    <div class="sidebar-header">
-                        <div class="sidebar-title flex items-center">
-                            <svg class="hi" style="width:22px;height:22px;margin-right:12px;color:var(--accent-active);" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75a4.5 4.5 0 0 1-4.884 4.484c-1.076-.091-2.264.071-2.95.904l-7.152 8.684a2.548 2.548 0 1 1-3.586-3.586l8.684-7.152c.833-.686.995-1.874.904-2.95a4.5 4.5 0 0 1 6.336-4.486l-3.276 3.276a3.004 3.004 0 0 0 2.25 2.25l3.276-3.276c.256.565.398 1.192.398 1.852Z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.867 19.125h.008v.008h-.008v-.008Z" />
-                            </svg>
-                            เครื่องมือ
-                        </div>
-                        <button onclick="toggleSidebar()" class="flex items-center justify-center transition-all" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.05);color:var(--text-faint);border:none;">
-                            <svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    
-                    <div class="flex-1 overflow-y-auto no-scrollbar">
-                        <div class="nav-row" onclick="navigateTo('sales')">
-                            <div class="nav-icon icon-mark" style="background: linear-gradient(135deg, #5ecb96, var(--success));">
-                                <svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" /></svg>
-                            </div>
-                            <div class="nav-text">
-                                <div class="nav-title">ยอดขาย</div>
-                            </div>
-                            <svg class="hi nav-arrow" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </div>
-                        
-                        <div class="nav-row" onclick="navigateTo('history')">
-                            <div class="nav-icon icon-mark" style="background: linear-gradient(135deg, #c3aeee, var(--violet));">
-                                <svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
-                            </div>
-                            <div class="nav-text">
-                                <div class="nav-title">ประวัติออเดอร์</div>
-                            </div>
-                            <svg class="hi nav-arrow" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </div>
-                        
-                        <div class="nav-row" onclick="navigateTo('menus')">
-                            <div class="nav-icon icon-mark" style="background: linear-gradient(135deg, var(--accent-active), var(--accent));">
-                                <svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" /></svg>
-                            </div>
-                            <div class="nav-text">
-                                <div class="nav-title">จัดการเมนู</div>
-                            </div>
-                            <svg class="hi nav-arrow" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </div>
-
-                        <div class="nav-row" onclick="navigateTo('links')">
-                            <div class="nav-icon icon-mark" style="background: linear-gradient(135deg, #f0a6a9, var(--danger));">
-                                <svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
-                            </div>
-                            <div class="nav-text">
-                                <div class="nav-title">ลิงก์</div>
-                            </div>
-                            <svg class="hi nav-arrow" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="panel-links" class="panel slide-out-right">
-                    <div class="sidebar-header">
-                        <div class="back-btn" onclick="navigateBack()">
-                            <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
-                        </div>
-                        <div class="sidebar-title" style="color: var(--danger);">ลิงก์</div>
-                    </div>
-                    <div class="flex-1 overflow-y-auto no-scrollbar">
-                        <div class="nav-row" onclick="openLinkQr('discord')">
-                            <div class="nav-icon icon-mark" style="background: linear-gradient(135deg, #7C8FE3, #5865F2);">
-                                <svg style="width:20px;height:20px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.369a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127c-.598.35-1.22.645-1.873.891a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.056c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.331c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z" /></svg>
-                            </div>
-                            <div class="nav-text">
-                                <div class="nav-title">Discord</div>
-                            </div>
-                            <svg class="hi nav-arrow" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </div>
-
-                        <div class="nav-row" onclick="openLinkQr('food')">
-                            <div class="nav-icon icon-mark" style="background: linear-gradient(135deg, #e8c46a, var(--warning));">
-                                <svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="currentColor"><path d="M256 410.304V96a32 32 0 0 1 64 0v314.304a96 96 0 0 0 64-90.56V96a32 32 0 0 1 64 0v223.744a160 160 0 0 1-128 156.8V928a32 32 0 1 1-64 0V476.544a160 160 0 0 1-128-156.8V96a32 32 0 0 1 64 0v223.744a96 96 0 0 0 64 90.56zM672 572.48C581.184 552.128 512 446.848 512 320c0-141.44 85.952-256 192-256s192 114.56 192 256c0 126.848-69.184 232.128-160 252.48V928a32 32 0 1 1-64 0V572.48zM704 512c66.048 0 128-82.56 128-192s-61.952-192-128-192-128 82.56-128 192 61.952 192 128 192z"/></svg>
-                            </div>
-                            <div class="nav-text">
-                                <div class="nav-title">สั่งอาหาร Staff</div>
-                            </div>
-                            <svg class="hi nav-arrow" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="panel-sales" class="panel slide-out-right">
-                    <div class="sidebar-header">
-                        <div class="back-btn" onclick="navigateBack()">
-                            <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
-                        </div>
-                        <div class="sidebar-title" style="color: var(--success);">ยอดขายวันนี้</div>
-                    </div>
-                    <div class="flex-1 overflow-y-auto no-scrollbar p-6">
-                        <div class="grid grid-cols-2 gap-4 mb-6">
-                            <div class="stat-card">
-                                <div id="todayRevenue" class="stat-value text-2xl font-black" style="color: var(--text);">฿0</div>
-                                <div class="stat-label">รายได้รวม</div>
-                            </div>
-                            <div class="stat-card">
-                                <div id="todayOrders" class="stat-value text-2xl font-black" style="color: var(--text);">0</div>
-                                <div class="stat-label">จำนวนจาน</div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 mb-4 text-[10px] font-bold uppercase tracking-widest" style="color: var(--text-faint);">
-                            <svg class="hi" style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 0 1-.982-3.172M9.497 14.25a7.454 7.454 0 0 0 .981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 0 0 7.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 0 0 2.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 0 1 2.916.52 6.003 6.003 0 0 1-5.395 4.972m0 0a6.726 6.726 0 0 1-2.749 1.35m0 0a6.772 6.772 0 0 1-3.044 0" /></svg>
-                            10 อันดับเมนูขายดี
-                        </div>
-                        <div id="topItemsList" class="space-y-2"></div>
-                    </div>
-                </div>
-
-                <div id="panel-history" class="panel slide-out-right">
-                    <div class="sidebar-header">
-                        <div class="back-btn" onclick="navigateBack()">
-                            <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
-                        </div>
-                        <div class="sidebar-title" style="color: var(--violet);">ประวัติออเดอร์</div>
-                        <button onclick="loadHistoryData()" class="flex items-center justify-center transition-all" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.05);color:var(--text-dim);border:none;">
-                            <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
-                        </button>
-                    </div>
-                    <div class="flex-1 overflow-y-auto no-scrollbar p-5">
-                        <div id="historyList" class="space-y-2"></div>
-                    </div>
-                </div>
-
-                <div id="panel-menus" class="panel slide-out-right">
-                    <div class="sidebar-header">
-                        <div class="back-btn" onclick="navigateBack()">
-                            <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
-                        </div>
-                        <div class="sidebar-title" style="color: var(--accent-active);">จัดการเมนู</div>
-                        <button onclick="loadMenusData()" class="flex items-center justify-center transition-all" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.05);color:var(--text-dim);border:none;">
-                            <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
-                        </button>
-                    </div>
-                    <div class="flex-1 overflow-y-auto no-scrollbar p-5">
-                        <div id="menuList" class="space-y-2"></div>
-                    </div>
-                </div>
-
-            </div>
-        </aside>
-    </div>
-
-    <audio id="notiSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
-
-    <script>
-        // ════════════════════════════════════════════════════════
-        // CONFIG
-        // ════════════════════════════════════════════════════════
-        const SUPABASE_URL = 'https://xjosswxrtcanhvpdbrap.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const currentStation = localStorage.getItem('kds_station');
-        let audioEnabled = true; // default: เปิด — ต้อง user interact ครั้งแรกก่อน browser ถึงจะอนุญาตเล่นเสียง
-        let audioUnlocked = false; // browser อนุญาตให้เล่นเสียงแล้วหรือยัง
-        let ordersData = {};
-
-        // Heroicons outline (24, stroke-width 1.5) — ใช้ร่วมกันทั้งไฟล์
-        const SVG_SPINNER = '<svg class="hi spin" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>';
-        const SVG_CHECK_SM = '<svg class="hi" style="width:12px;height:12px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>';
-        const SVG_XMARK_SM = '<svg class="hi" style="width:12px;height:12px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>';
-        const SVG_CLOCK_SM = '<svg class="hi" style="width:10px;height:10px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>';
-        const SVG_UNDO_SM = '<svg class="hi" style="width:12px;height:12px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>';
-        const SVG_IMAGE_SM = '<svg class="hi" style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>';
-        const SVG_CHEVRON_UP_SM = '<svg class="hi" style="width:10px;height:10px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" /></svg>';
-        const SVG_CHEVRON_DOWN_SM = '<svg class="hi" style="width:10px;height:10px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>';
-        const SVG_INFO_SM = '<svg class="hi" style="width:12px;height:12px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>';
-
-        (function checkAccess() {
-            const session = JSON.parse(sessionStorage.getItem('vetres_session'));
-            
-            if (!session) {
-                window.location.href = 'index.html';
-                return;
-            }
-        
-            // ยอมรับเฉพาะคนที่มีตั๋ว kds หรือ admin
-            if (session.role !== 'kds' && session.role !== 'admin' && session.role !== 'kitchen') {
-                alert('คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
-                window.location.href = 'index.html';
-            }
-        })();
-
-        // Browser autoplay policy: เสียงต้องเล่นหลังจาก user click ครั้งแรก
-        // จับ first click ทุกที่บนหน้า → unlock audio
-        function unlockAudio() {
-            if (audioUnlocked) return;
-            const sound = document.getElementById('notiSound');
-            sound.volume = 0;
-            sound.play().then(() => {
-                sound.pause();
-                sound.currentTime = 0;
-                sound.volume = 1;
-                audioUnlocked = true;
-                updateAudioBtn();
-            }).catch(() => {
-                // ถ้ายังไม่ได้ก็ปล่อย — ลองใหม่ next click
-            });
-        }
-        document.addEventListener('click', unlockAudio, { once: false });
-
-        if (!currentStation) {
-            alert('กรุณาเลือกซุ้มอาหารก่อนเข้าใช้งาน KDS');
-            window.location.href = 'index.html';
-        } else {
-            document.getElementById('stationName').innerText = currentStation;
-            initKDS();
-            // ไม่ load tab default แล้ว — รอ user กดเข้าไปเอง
-        }
-
-        // ════════════════════════════════════════════════════════
-        // HELPER: Get start of today (Bangkok time, ISO string)
-        // ════════════════════════════════════════════════════════
-        function getStartOfTodayBKK() {
-            // Bangkok = UTC+7. Daily reset at 09:00 Bangkok = "วันนี้" starts 09:00 BKK
-            // แต่จริงๆ data ของเมื่อวานยังต้องดูได้จนถึง 09:00 ของวันถัดไป
-            // → คำนิยาม "วันนี้" สำหรับ filter = >= 09:00 BKK ของวันที่ผ่านมา (ถ้าตอนนี้เลย 09:00) 
-            //   หรือ >= 09:00 BKK ของ 2 วันก่อน (ถ้าตอนนี้ก่อน 09:00)
-            const now = new Date();
-            const bkkOffset = 7 * 60; // นาที
-            const localOffset = now.getTimezoneOffset(); // นาที (ค่าลบสำหรับโซนตะวันออก)
-            const bkkNow = new Date(now.getTime() + (bkkOffset + localOffset) * 60000);
-
-            // ถ้าเวลา BKK ตอนนี้ >= 09:00 → today = today @ 09:00
-            // ถ้า < 09:00 → today = yesterday @ 09:00
-            const cutoff = new Date(bkkNow);
-            cutoff.setHours(9, 0, 0, 0);
-            if (bkkNow.getHours() < 9) {
-                cutoff.setDate(cutoff.getDate() - 1);
-            }
-            // แปลงกลับเป็น UTC สำหรับ query
-            return new Date(cutoff.getTime() - (bkkOffset + localOffset) * 60000).toISOString();
-        }
-
-        // ════════════════════════════════════════════════════════
-        // 1. MAIN BOARD
-        // ════════════════════════════════════════════════════════
-        async function initKDS() {
-            document.getElementById('loadingState').classList.remove('hidden');
-            
-            const todayStart = getStartOfTodayBKK();
-            
-            // เพิ่มการดึง order_type, th_code, staff_name, note และ discount มาด้วย
-            const { data: items, error } = await supabaseClient
-                .from('order_items')
-                .select(`
-                    *,
-                    orders!inner(table_id, order_key, session_id, order_type, th_code, staff_name, note, sessions(pax, discount))
-                `)
-                .eq('kds_station', currentStation)
-                .eq('status', 'pending')
-                .gte('created_at', todayStart)
-                .order('created_at', { ascending: true });
-
-            document.getElementById('loadingState').classList.add('hidden');
-            if (error) { console.error(error); return; }
-            
-            groupAndRenderOrders(items || []);
-        }
-
-        function groupAndRenderOrders(items) {
-            ordersData = {};
-            items.forEach(item => {
-                const orderId = item.order_id;
-                if (!ordersData[orderId]) {
-                    const sessionObj = Array.isArray(item.orders.sessions) ? item.orders.sessions[0] : item.orders.sessions;
-                    
-                    // เก็บข้อมูลที่ดึงมาใหม่ใส่ใน object
-                    ordersData[orderId] = {
-                        table_id: item.orders.table_id,
-                        order_type: item.orders.order_type,
-                        th_code: item.orders.th_code,
-                        staff_name: item.orders.staff_name,
-                        note: item.orders.note,
-                        pax: sessionObj?.pax || 0,
-                        discount: sessionObj?.discount || 0,
-                        is_takehome: item.orders.order_type === 'takehome' || Boolean(item.is_takehome),
-                        created_at: item.created_at,
-                        items: []
-                    };
-                }
-                ordersData[orderId].is_takehome = ordersData[orderId].is_takehome || Boolean(item.is_takehome);
-                ordersData[orderId].items.push(item);
-            });
-            renderBoard();
-            updateActiveCount();
-        }
-
-        function updateActiveCount() {
-            const total = Object.values(ordersData).reduce((sum, o) => sum + o.items.length, 0);
-            document.getElementById('activeCount').innerText = total;
-        }
-
-        // คำนวณขนาดตัวหนังสือหัวข้อการ์ด (ชื่อโต๊ะ/รหัส) ตามความยาว เพื่อบังคับให้อยู่บรรทัดเดียวเสมอ
-        // ยิ่งข้อความยาว ยิ่งลดขนาดฟอนต์ลง แทนที่จะปล่อยให้ตัดขึ้นบรรทัดใหม่
-        function getTitleSizeClass(text) {
-            const len = (text || '').length;
-            if (len <= 7) return 'text-3xl';
-            if (len <= 10) return 'text-2xl';
-            if (len <= 14) return 'text-xl';
-            if (len <= 18) return 'text-lg';
-            return 'text-base';
-        }
-
-        function renderBoard() {
-            const container = document.getElementById('boardContainer');
-            const emptyState = document.getElementById('emptyState');
-            
-            document.querySelectorAll('.ticket-card').forEach(el => el.remove());
-
-            const orderKeys = Object.keys(ordersData);
-            if (orderKeys.length === 0) {
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-            
-            orderKeys.forEach(orderId => {
-                const order = ordersData[orderId];
-                const elapsedMin = Math.floor((new Date() - new Date(order.created_at)) / 60000);
-                // เวลาที่สั่งออเดอร์เข้ามา (แสดงแทนคำว่า WAITING)
-                const orderTimeStr = order.created_at
-                    ? new Date(order.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
-                    : '--:--';
-                
-                // 1. กำหนดเฉดสีแจ้งเตือนเวลาแบบ Premium (< 15 = ฟ้า, >= 15 = เหลือง, >= 20 = แดง)
-                let auraClass = 'aura-normal';
-                let timeTextColor = 'var(--accent-active)';
-                if (elapsedMin >= 20) { 
-                    auraClass = 'aura-danger'; 
-                    timeTextColor = 'var(--danger)'; 
-                } else if (elapsedMin >= 15) { 
-                    auraClass = 'aura-warning'; 
-                    timeTextColor = 'var(--warning)'; 
-                }
-
-                // Heroicons outline (24, stroke-width 1.5) — ใช้ร่วมกันในการ์ด
-                const ICON_TABLE = '<svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="currentColor"><path d="M256 410.304V96a32 32 0 0 1 64 0v314.304a96 96 0 0 0 64-90.56V96a32 32 0 0 1 64 0v223.744a160 160 0 0 1-128 156.8V928a32 32 0 0 1-64 0V476.544a160 160 0 0 1-128-156.8V96a32 32 0 0 1 64 0v223.744a96 96 0 0 0 64 90.56zM672 572.48C581.184 552.128 512 446.848 512 320c0-141.44 85.952-256 192-256s192 114.56 192 256c0 126.848-69.184 232.128-160 252.48V928a32 32 0 0 1-64 0V572.48zM704 512c66.048 0 128-82.56 128-192s-61.952-192-128-192-128 82.56-128 192 128 192 128 192z"/></svg>';
-                const ICON_BAG = '<svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.06.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>';
-                const ICON_STAFF_GROUP = '<svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>';
-                const ICON_STORE_SM = '<svg class="hi" style="width:12px;height:12px;margin-right:0px;opacity:0.7;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2.879 7.121A3 3 0 0 0 7.5 6.66a2.997 2.997 0 0 0 2.5 1.34 2.997 2.997 0 0 0 2.5-1.34 3 3 0 1 0 4.622-3.78l-.293-.293A2 2 0 0 0 15.415 2H4.585a2 2 0 0 0-1.414.586l-.292.292a3 3 0 0 0 0 4.243ZM3 9.032a4.507 4.507 0 0 0 4.5-.29A4.48 4.48 0 0 0 10 9.5a4.48 4.48 0 0 0 2.5-.758 4.507 4.507 0 0 0 4.5.29V16.5h.25a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 0-.75-.75h-2.5a.75.75 0 0 0-.75.75v3.5a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1 0-1.5H3V9.032Z" /></svg>';
-                const ICON_USER_SM = '<svg class="hi" style="width:12px;height:12px;margin-right:0px;opacity:0.7;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>';
-
-                // 2. จัดการข้อมูล Header + ธีมสี Two-Tone ตามประเภทออเดอร์
-                // headerBg = ไล่เฉดสีเข้มลึกผสมกับ var(--bg) (ทำให้ header เข้มแบบพรีเมียม ไม่จั๊วะสด)
-                // cardBorderColor = ขอบบางๆ สีเดียวกับธีม (ใช้เฉพาะตอนไม่มีสถานะเร่งด่วน เพื่อไม่ให้ตีกับ aura-warning/aura-danger)
-                let headerBg = 'linear-gradient(160deg, rgba(30,41,82,0.9), var(--bg) 130%)'; // Dark Blue (Dine-in)
-                let cardBorderColor = 'rgba(107,127,215,0.35)';
-                let iconGradient = 'linear-gradient(135deg, var(--accent-hover), var(--accent))';
-                let headerIcon = ICON_TABLE;
-                let headerTitleText = `โต๊ะ ${order.table_id || '??'}`;
-                let subHeaderInfo = '';
-                let discountPercent = parseFloat(order.discount) || 0;
-
-                // สร้างป้ายส่วนลด (ใช้ร่วมกันทุกประเภทออเดอร์) — แสดงเฉพาะเมื่อมีส่วนลด > 0%
-                const buildDiscountBadge = (pct) => pct > 0 ? `
-                        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(241,102,106,0.18);color:#ffb4b6;font-size:0.875rem;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;padding:4px 12px;border-radius:9999px;box-shadow:0 1px 2px rgba(0,0,0,0.1);white-space:nowrap;">
-                            ส่วนลด ${pct}%
-                        </span>` : '';
-                if (order.order_type === 'takehome') {
-                    headerBg = 'linear-gradient(160deg, rgba(45,28,74,0.9), var(--bg) 130%)'; // Dark Purple (Takehome)
-                    cardBorderColor = 'rgba(167,139,214,0.35)';
-                    iconGradient = 'linear-gradient(135deg, #c3aeee, var(--violet))';
-                    headerIcon = ICON_BAG;
-                    const digits = String(order.th_code || '').replace(/\D/g, '');
-                    headerTitleText = digits ? `TH${digits.padStart(2, '0')}` : 'TH??';
-                    if (order.note && String(order.note).startsWith('TH_DISC|')) {
-                        discountPercent = parseFloat(order.note.split('|')[1]) || 0;
-                    }
-                    if (discountPercent > 0) {
-                        subHeaderInfo = `
-                            <div style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                                ${buildDiscountBadge(discountPercent)}
-                            </div>`;
-                    }
-                } else if (order.order_type === 'staff') {
-                    headerBg = 'linear-gradient(160deg, rgba(20,53,45,0.9), var(--bg) 130%)'; // Dark Green (Staff)
-                    cardBorderColor = 'rgba(79,183,131,0.35)';
-                    iconGradient = 'linear-gradient(135deg, #5ecb96, var(--success))';
-                    headerIcon = ICON_STAFF_GROUP;
-                    let sName = (order.staff_name || 'พนักงาน').trim();
-                    let sStation = '';
-                    if (order.note && String(order.note).startsWith('STAFF|')) {
-                        const parts = order.note.split('|');
-                        sName = (parts[1] || sName).trim();
-                        sStation = (parts[2] || '').trim();
-                    }
-                    headerTitleText = sName;
-                    discountPercent = 10;
-                    const sStationBadge = sStation ? `
-                        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);font-size:0.875rem;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;padding:4px 12px;border-radius:9999px;box-shadow:0 1px 2px rgba(0,0,0,0.1);white-space:nowrap;">
-                            ${ICON_STORE_SM} ${sStation}
-                        </span>` : '';
-                    subHeaderInfo = `
-                        <div style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                            ${sStationBadge}
-                            ${buildDiscountBadge(discountPercent)}
-                        </div>`;
-                } else {
-                    // --- โหมด Dine-in (สั่งที่โต๊ะ) ---
-                    headerBg = 'linear-gradient(160deg, rgba(30,41,82,0.9), var(--bg) 130%)'; // Dark Blue (Dine-in)
-                    cardBorderColor = 'rgba(107,127,215,0.35)';
-                    iconGradient = 'linear-gradient(135deg, var(--accent-hover), var(--accent))';
-                    headerIcon = ICON_TABLE;
-                    headerTitleText = `โต๊ะ ${order.table_id || '??'}`;
-
-                    // 1. สร้าง Pax Badge (แสดงจำนวนคน) — inline style ล้วน กันเคส Tailwind ไม่ compile
-                    let paxBadge = order.pax > 0 ? `
-                        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);font-size:0.875rem;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;padding:4px 12px;border-radius:9999px;box-shadow:0 1px 2px rgba(0,0,0,0.1);white-space:nowrap;">
-                            ${ICON_USER_SM}
-                            ${order.pax} ท่าน
-                        </span>` : '';
-
-                    // 2. สร้าง Staff Badge (ชื่อบริกร) — inline style ล้วน กันเคส Tailwind ไม่ compile
-                    let staffBadge = order.staff_name ? `
-                        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);font-size:0.875rem;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;padding:4px 12px;border-radius:9999px;box-shadow:0 1px 2px rgba(0,0,0,0.1);white-space:nowrap;">
-                            
-                            บริกร: ${order.staff_name}
-                        </span>` : '';
-
-                    discountPercent = parseFloat(order.discount) || 0;
-
-                    // 3. นำ Badge มาแสดงผลรวมกัน — บังคับเรียงแนวนอนบรรทัดเดียวกันด้วย inline flexbox
-                    subHeaderInfo = `
-                        <div style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                            ${paxBadge}
-                            ${staffBadge}
-                            ${buildDiscountBadge(discountPercent)}
-                        </div>`;
-                }
-                
-
-                // 3. โครงสร้างการ์ด: Two-Tone Dark Mode — body ใช้ var(--bg) ล้วน, ขอบการ์ดใช้สีธีม
-                //    (ขอบสีธีมจะแสดงเฉพาะตอนไม่มีสถานะเร่งด่วน เพื่อให้ aura-warning/aura-danger ยังคงเด่นชัดเมื่อออเดอร์รอนาน)
-                const card = document.createElement('div');
-                card.className = `ticket-card ${auraClass} flex flex-col overflow-hidden transition-all`;
-                const themedBorder = (auraClass === 'aura-normal') ? `border-color:${cardBorderColor};` : '';
-                card.style.cssText = `border-radius:22px;border-width:2px;border-style:solid;box-shadow:0 20px 45px rgba(0,0,0,0.35);${themedBorder}`;
-                
-                card.innerHTML = `
-                    <div class="p-6 relative" style="background:${headerBg};border-bottom:1px solid rgba(255,255,255,0.08);">
-                        <div class="flex justify-between items-start">
-                            <div class="flex-1" style="min-width:0;">
-                                <div class="flex items-center gap-3" style="min-width:0;">
-                                    <div class="icon-mark" style="width:48px;height:48px;background:${iconGradient};color:white;flex-shrink:0;">${headerIcon}</div>
-                                    <span class="${getTitleSizeClass(headerTitleText)} font-black text-white" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">${headerTitleText}</span>
-                                </div>
-                            </div>
-                            <div class="text-right ml-4">
-                                <p class="text-[10px] font-medium uppercase tracking-widest text-white/40 mb-1">${orderTimeStr}</p>
-                                <p class="text-3xl font-bold leading-none tracking-wide" style="color:${timeTextColor};">${elapsedMin}<span class="text-sm ml-1 font-medium">m</span></p>
-                            </div>
-                        </div>
-                        ${subHeaderInfo}
-                    </div>
-
-                    <div class="p-4 flex-1 flex flex-col gap-3" style="background: var(--bg);">
-                        ${order.items.map(item => `
-                            <div class="item-wrapper">
-                                <div class="cancel-action-btn" onclick="openCancelModal('${item.id}', '${orderId}')">
-                                    <svg class="hi" style="width:22px;height:22px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
-                                </div>
-
-                                <div class="item-foreground" 
-                                    ontouchstart="handleTouchStart(event)" 
-                                    ontouchmove="handleTouchMove(event, this)">
-                                    
-                                    <div class="item-info">
-                                        <p class="text-xl font-bold leading-tight" style="color: var(--text);">${item.item_name_th}</p>
-                                        ${item.is_takehome ? '<span style="display:inline-flex;align-items:center;margin-top:6px;background:rgba(167,139,214,0.18);color:#d8c7ff;font-size:0.7rem;font-weight:700;letter-spacing:0.06em;padding:3px 8px;border-radius:9999px;border:1px solid rgba(167,139,214,0.35);white-space:nowrap;">TAKEHOME</span>' : ''}
-                                        <div class="mt-1 flex flex-wrap gap-1">${formatOptionChips(item.option)}</div>
-                                        ${item.note ? `
-                                            <div class="note-container">
-                                                <svg class="hi" style="width:13px;height:13px;color:rgba(217,164,65,0.55);margin-top:2px;flex-shrink:0;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
-                                                <p class="text-xs leading-snug" style="color:rgba(217,164,65,0.75); font-style:italic; min-width:0; overflow-wrap:break-word; word-break:break-word;">${item.note}</p>
-                                            </div>
-                                        ` : ''}
-                                    </div>
-
-                                    <button onclick="updateItemStatus('${item.id}', 'served', '${orderId}')" class="serve-btn-modern">
-                                        <svg class="hi" style="width:24px;height:24px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-                                    </button>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function openCancelModal(itemId, orderId) {
-            pendingCancelData = { itemId, orderId };
-            const modal = document.getElementById('cancelModal');
-            modal.classList.remove('hidden');
-            
-            // ตั้งค่าปุ่มยืนยันให้ทำงานกับ ID ที่ส่งมา
-            document.getElementById('confirmCancelBtn').onclick = function() {
-                if (pendingCancelData) {
-                    updateItemStatus(pendingCancelData.itemId, 'cancel', pendingCancelData.orderId);
-                    closeCancelModal();
-                }
-            };
-        }
-        
-        function closeCancelModal() {
-            document.getElementById('cancelModal').classList.add('hidden');
-            pendingCancelData = null;
-        }
-
-    
-        function handleTouchStart(e) {
-            touchStartX = e.touches[0].clientX;
-        }
-
-        function handleTouchMove(e, element) {
-            const touchX = e.touches[0].clientX;
-            const diff = touchX - touchStartX;
-
-            // ถ้าปัดไปทางซ้าย (diff < -60) ให้เลื่อนเลเยอร์หน้าออกไปทางซ้าย 80px
-            if (diff < -60) {
-                element.style.transform = 'translateX(-80px)';
-            } 
-            // ถ้าปัดกลับไปทางขวา (diff > 60) ให้กลับมาที่เดิม
-            else if (diff > 60) {
-                element.style.transform = 'translateX(0)';
-            }
-        }
-
-        // ════════════════════════════════════════════════════════
-        // HELPER: Format option string เป็น HTML chips
-        // รองรับทั้ง 2 format:
-        //   • " | "  (single pipe) — multi-select แต่ละ choice แยกกัน
-        //   • " || " (double pipe) — แยกเป็นกลุ่ม
-        // ตัด "label: " ทิ้ง เหลือเฉพาะ choice name
-        // ════════════════════════════════════════════════════════
-        function formatOptionChips(optionStr) {
-            if (!optionStr || !optionStr.trim()) return '';
-            
-            const parts = optionStr.split(/\s*\|\|\s*|\s*\|\s*/).map(s => s.trim()).filter(Boolean);
-            
-            return parts.map(part => {
-                const colonIdx = part.indexOf(':');
-                const choices = colonIdx >= 0 ? part.slice(colonIdx + 1).trim() : part;
-                
-                return choices.split(',').map(c => c.trim()).filter(Boolean).map(c => 
-                    `<span class="option-chip">${c}</span>`
-                ).join('');
-            }).join('');
-        }
-
-        function renderItemRow(item, orderId) {
-            const optionsHtml = formatOptionChips(item.option);
-
-            return `
-                <div class="item-row p-3 bg-white/5 rounded-xl flex justify-between items-start gap-3">
-                    <div class="flex items-start gap-3 flex-1 min-w-0">
-                        <div class="bg-slate-800 text-white w-8 h-8 rounded-lg flex justify-center items-center font-bold flex-shrink-0 border border-slate-600">${item.quantity}</div>
-                        <div class="flex-1 min-w-0">
-                            <p class="font-bold text-lg leading-tight text-white">${item.item_name_th}</p>
-                            ${optionsHtml ? `<div class="mt-1.5">${optionsHtml}</div>` : ''}
-                            ${item.note ? `
-                                <div class="mt-2 flex items-start gap-1.5" style="background:rgba(217,164,65,0.1);border:1px solid rgba(217,164,65,0.2);border-radius:10px;padding:8px;">
-                                    <svg class="hi" style="width:14px;height:14px;color:var(--warning);margin-top:2px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" /></svg>
-                                    <p class="text-xs leading-snug flex-1" style="color:#f0dcae;">${item.note}</p>
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-                    <div class="flex flex-col gap-2 flex-shrink-0">
-                        <button onclick="updateItemStatus('${item.id}', 'served', '${orderId}')" class="shadow-lg flex items-center justify-center transition-all" style="width:40px;height:40px;border-radius:10px;background:var(--success);color:white;border:none;" title="เสิร์ฟแล้ว">
-                            <svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-                        </button>
-                        <button onclick="updateItemStatus('${item.id}', 'cancel', '${orderId}')" class="flex items-center justify-center transition-all" style="width:40px;height:40px;border-radius:10px;background:var(--surface-2);color:var(--text-dim);border:none;" title="ยกเลิก">
-                            <svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                </div>
-            `;
-        }
-
-        async function updateItemStatus(itemId, newStatus, orderId) {
-            // Optimistic UI
-            if (orderId && ordersData[orderId]) {
-                ordersData[orderId].items = ordersData[orderId].items.filter(i => i.id !== itemId);
-                if (ordersData[orderId].items.length === 0) delete ordersData[orderId];
-                renderBoard();
-                updateActiveCount();
-            }
-
-            const { error } = await supabaseClient.from('order_items')
-                .update({ 
-                    status: newStatus,
-                    served_at: newStatus === 'served' ? new Date().toISOString() : null,
-                    cancelled_at: newStatus === 'cancel' ? new Date().toISOString() : null,
-                    cancelled_by: newStatus === 'cancel' ? 'kitchen' : null
-                })
-                .eq('id', itemId);
-
-            if (error) { alert("เกิดข้อผิดพลาด: " + error.message); initKDS(); }
-            // Reload sales if currently viewing
-            if (currentPanel === 'sales') loadSalesData();
-        }
-
-        // ════════════════════════════════════════════════════════
-        // 2. SIDEBAR — Drill-down navigation
-        // ════════════════════════════════════════════════════════
-        let currentPanel = 'home'; // 'home' | 'sales' | 'history' | 'menus'
-
-        let sidebarOpen = false;
-
-        function toggleSidebar() {
-            sidebarOpen = !sidebarOpen;
-            const sb = document.getElementById('sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            
-            // รีเซ็ตตำแหน่ง Panel หน้าแรกทุกครั้งที่เปิด
-            const homePanel = document.getElementById('panel-home');
-
-            if (sidebarOpen) {
-                sb.classList.add('sidebar-active');
-                backdrop.classList.add('active');
-                
-                // มั่นใจว่าหน้าหลักโชว์อยู่
-                homePanel.classList.remove('slide-out-left');
-                homePanel.classList.remove('slide-out-right');
-                
-                // โหลดข้อมูล Dashboard
-                loadSalesData();
-            } else {
-                sb.classList.remove('sidebar-active');
-                backdrop.classList.remove('active');
-            }
-        }
-
-        // ลบโค้ดใน initKDS หรือส่วนล่างสุดที่ไปสั่งโชว์ Sidebar ตอนเริ่มต้นออกด้วย
-        // (ลบตัวแปร sidebarOpen = true; อันเก่าทิ้ง)
-
-        function navigateTo(panel) {
-            const home = document.getElementById('panel-home');
-            const target = document.getElementById('panel-' + panel);
-            if (!target) return;
-
-            // home slide ออกซ้าย, target slide เข้าจากขวา
-            home.classList.add('slide-out-left');
-            target.classList.remove('slide-out-right');
-            currentPanel = panel;
-
-            // Lazy load
-            if (panel === 'sales') loadSalesData();
-            if (panel === 'history') loadHistoryData();
-            if (panel === 'menus') loadMenusData();
-            // panel 'links' เป็น static ไม่ต้องโหลดข้อมูล
-        }
-
-        function navigateBack() {
-            const home = document.getElementById('panel-home');
-            const current = document.getElementById('panel-' + currentPanel);
-            
-            home.classList.remove('slide-out-left');
-            if (current && currentPanel !== 'home') {
-                current.classList.add('slide-out-right');
-            }
-            currentPanel = 'home';
-        }
-
-        // ════════════════════════════════════════════════════════
-        // 3. SALES DATA (sidebar tab)
-        // ════════════════════════════════════════════════════════
-        async function loadSalesData() {
-            const todayStart = getStartOfTodayBKK();
-            
-            const { data: items, error } = await supabaseClient
-                .from('order_items')
-                .select('quantity, total_price, item_name_th, status, created_at')
-                .eq('kds_station', currentStation)
-                .eq('status', 'served')
-                .gte('created_at', todayStart);
-
-            if (error) {
-                console.error(error);
-                return;
-            }
-
-            const list = items || [];
-            const totalRevenue = list.reduce((sum, i) => sum + (parseFloat(i.total_price) || 0), 0);
-            const totalQty = list.reduce((sum, i) => sum + (i.quantity || 0), 0);
-
-            document.getElementById('todayRevenue').innerText = '฿' + totalRevenue.toLocaleString('th-TH', { maximumFractionDigits: 0 });
-            document.getElementById('todayOrders').innerText = totalQty;
-
-            // Top items
-            const tally = {};
-            list.forEach(i => {
-                const key = i.item_name_th;
-                if (!tally[key]) tally[key] = { qty: 0, revenue: 0 };
-                tally[key].qty += i.quantity || 0;
-                tally[key].revenue += parseFloat(i.total_price) || 0;
-            });
-            const tops = Object.entries(tally)
-                .map(([name, v]) => ({ name, ...v }))
-                .sort((a, b) => b.qty - a.qty)
-                .slice(0, 10);
-
-            const topListEl = document.getElementById('topItemsList');
-            if (tops.length === 0) {
-                topListEl.innerHTML = `<div class="text-center text-slate-600 py-6 text-sm">ยังไม่มีรายการที่เสิร์ฟวันนี้</div>`;
-            } else {
-                topListEl.innerHTML = tops.map((t, idx) => {
-                    const rankClass = idx === 0 ? 'top-rank-1' : (idx === 1 ? 'top-rank-2' : (idx === 2 ? 'top-rank-3' : 'top-rank-other'));
-                    return `
-                        <div class="top-item-row">
-                            <div class="flex items-center gap-3 flex-1 min-w-0">
-                                <div class="top-rank ${rankClass}">${idx + 1}</div>
-                                <span class="text-sm text-slate-200 truncate">${t.name}</span>
-                            </div>
-                            <div class="text-right flex-shrink-0">
-                                <div class="text-sm font-bold text-white">${t.qty}</div>
-                                <div class="text-xs text-slate-500">฿${t.revenue.toLocaleString('th-TH', { maximumFractionDigits: 0 })}</div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-        }
-
-        // ════════════════════════════════════════════════════════
-        // 4. HISTORY DATA (sidebar tab)
-        // ════════════════════════════════════════════════════════
-        async function loadHistoryData() {
-            const list = document.getElementById('historyList');
-            list.innerHTML = `<div class="text-center py-6" style="color:var(--text-dim);">${SVG_SPINNER} กำลังโหลด...</div>`;
-            
-            const todayStart = getStartOfTodayBKK();
-
-            const { data: historyItems, error } = await supabaseClient
-                .from('order_items')
-                .select('*, orders!inner(table_id)')
-                .eq('kds_station', currentStation)
-                .in('status', ['served', 'cancel'])
-                .gte('created_at', todayStart)
-                .order('created_at', { ascending: false })
-                .limit(30);
-
-            if (error || !historyItems || historyItems.length === 0) {
-                list.innerHTML = `<div class="text-center text-slate-600 py-6 text-sm">ยังไม่มีประวัติวันนี้</div>`;
-                return;
-            }
-
-            const sortedItems = [...historyItems].sort((a, b) => {
-                const timeA = new Date(a.status === 'served' ? a.served_at : a.cancelled_at);
-                const timeB = new Date(b.status === 'served' ? b.served_at : b.cancelled_at);
-                return timeB - timeA; // เอาใหม่ล่าสุดขึ้นก่อน
-            });
-
-            list.innerHTML = sortedItems.map(item => {
-                const isServed = item.status === 'served';
-                const statusBadge = isServed 
-                    ? `<span class="px-2 py-0.5 rounded text-[0.65rem] font-bold inline-flex items-center gap-1" style="background:rgba(79,183,131,0.15);color:var(--success);">${SVG_CHECK_SM} เสิร์ฟ</span>`
-                    : `<span class="px-2 py-0.5 rounded text-[0.65rem] font-bold inline-flex items-center gap-1" style="background:rgba(241,102,106,0.15);color:var(--danger);">${SVG_XMARK_SM} ยกเลิก</span>`;
-
-                const actionTime = isServed ? item.served_at : item.cancelled_at;
-                const timeDiff = actionTime ? Math.floor((new Date() - new Date(actionTime)) / 60000) : 0;
-                const timeText = timeDiff === 0 ? 'เพิ่งดำเนินการ' : (timeDiff < 60 ? `${timeDiff} นาทีที่แล้ว` : `${Math.floor(timeDiff/60)} ชั่วโมงก่อน`);
-                // วันที่-เวลาปิด (เสิร์ฟ/ยกเลิก) แบบเต็ม
-                const actionDateTimeText = actionTime
-                    ? new Date(actionTime).toLocaleString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
-                    : '';
-
-                return `
-                    <div class="history-row">
-                        <div class="flex justify-between items-start gap-2">
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="text-xs px-2 py-0.5 rounded font-bold" style="background:var(--surface-2);color:var(--text-dim);">${item.orders.table_id}</span>
-                                    ${statusBadge}
-                                </div>
-                                <p class="text-sm font-semibold truncate" style="color:var(--text);">${item.item_name_th} <span class="font-normal" style="color:var(--text-faint);">x${item.quantity}</span></p>
-                                <p class="text-[0.65rem] mt-0.5 inline-flex items-center gap-1" style="color:var(--text-faint);">${SVG_CLOCK_SM} ${timeText}${actionDateTimeText ? ` • ${actionDateTimeText}` : ''}</p>
-                            </div>
-                            <button onclick="reopenTicket('${item.id}', this)" class="hover:text-white px-2.5 py-1.5 rounded-lg flex items-center gap-1 text-xs font-medium transition-all flex-shrink-0" style="background:var(--accent-soft);color:var(--accent-active);border:none;">
-                                ${SVG_UNDO_SM} ดึงกลับ
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        async function reopenTicket(itemId, btnElement) {
-            btnElement.disabled = true;
-            btnElement.innerHTML = SVG_SPINNER;
-
-            const { error } = await supabaseClient.from('order_items')
-                .update({ 
-                    status: 'pending',
-                    served_at: null,
-                    cancelled_at: null,
-                    cancelled_by: null
-                })
-                .eq('id', itemId);
-
-            if (error) {
-                alert('เกิดข้อผิดพลาดในการดึงออเดอร์กลับ');
-                btnElement.disabled = false;
-                btnElement.innerHTML = `${SVG_UNDO_SM} ดึงกลับ`;
-                return;
-            }
-
-            initKDS();
-            loadHistoryData();
-        }
-
-        // ════════════════════════════════════════════════════════
-        // 5. MENUS DATA (sidebar tab — status toggle + per-choice deactivation)
-        // ════════════════════════════════════════════════════════
-        let menusCache = [];
-        let optionsMasterMap = {}; // UUID → option_items row
-        const expandedMenus = new Set();
-
-        async function loadMenusData() {
-            const list = document.getElementById('menuList');
-            list.innerHTML = `<div class="text-center py-6" style="color:var(--text-dim);">${SVG_SPINNER} กำลังโหลด...</div>`;
-
-            const [optItemsRes, menusRes] = await Promise.all([
-                supabaseClient.from('option_items')
-                    .select('id, name_th, name_en, name_cn, status')
-                    .eq('station_th', currentStation),
-                supabaseClient.from('menus')
-                    .select('id, item_th, status, image_url, options_config')
-                    .eq('station_th', currentStation)
-                    .neq('status', 'ลบ')
-                    .order('sort_order')
-            ]);
-
-            if (menusRes.error || !menusRes.data) {
-                list.innerHTML = `<div class="text-center py-6 text-sm" style="color:var(--danger);">ดึงข้อมูลไม่สำเร็จ</div>`;
-                return;
-            }
-
-            // Build UUID → option_item lookup map
-            optionsMasterMap = {};
-            (optItemsRes.data || []).forEach(o => { optionsMasterMap[o.id] = o; });
-
-            if (menusRes.data.length === 0) {
-                list.innerHTML = `<div class="text-center py-6 text-sm" style="color:var(--text-faint);">ยังไม่มีเมนูในซุ้มนี้</div>`;
-                return;
-            }
-
-            menusCache = menusRes.data;
-            renderMenuList();
-        }
-
-        function renderMenuList() {
-            const list = document.getElementById('menuList');
-            list.innerHTML = menusCache.map(m => renderMenuRow(m)).join('');
-        }
-
-        function getMenuStatusColor(status) {
-            switch (status) {
-                case '15m':
-                case '30m':
-                    return 'var(--warning)';
-                case 'หมด':
-                case 'ไม่พร้อม':
-                    return 'var(--danger)';
-                case 'ขายดี':
-                case 'ต้องลอง':
-                    return 'var(--violet)';
-                default:
-                    // ครอบคลุม 'ปกติ', 'ใหม่', 'TH_Only', 'ลบ' และค่าอื่นๆ ที่เหลือ
-                    return 'var(--text)';
-            }
-        }
-
-        function renderMenuRow(m) {
-            const img = m.image_url 
-                ? `<img src="${m.image_url}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0" style="background:rgba(255,255,255,0.1);" onerror="this.style.display='none'">`
-                : `<div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,0.05);color:var(--text-faint);">${SVG_IMAGE_SM}</div>`;
-
-            const statusColorVar = getMenuStatusColor(m.status);
-            const hasOptions = Array.isArray(m.options_config) && m.options_config.some(g => (g.item_ids || []).length > 0);
-            const isExpanded = expandedMenus.has(m.id);
-
-            const disabledCount = (m.options_config || []).reduce((acc, g) =>
-                acc + (g.item_ids || []).filter(id => optionsMasterMap[id]?.status === 'หมด').length, 0);
-            const optionsBtnLabel = disabledCount > 0 
-                ? `<span style="width:6px;height:6px;border-radius:50%;background:var(--danger);display:inline-block;margin-right:6px;"></span>${disabledCount} ปิด`
-                : `<span style="width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;margin-right:6px;"></span>ตัวเลือก`;
-
-            const optionsToggleBtn = hasOptions
-                ? `<button onclick="toggleMenuOptions('${m.id}')" class="options-toggle-btn ${isExpanded ? 'expanded' : ''}">
-                       ${optionsBtnLabel} ${isExpanded ? SVG_CHEVRON_UP_SM : SVG_CHEVRON_DOWN_SM}
-                   </button>`
-                : '';
-
-            const optionsPanel = (hasOptions && isExpanded)
-                ? renderOptionsPanel(m)
-                : '';
-
-            return `
-                <div class="menu-row">
-                    <div class="flex items-center gap-3">
-                        ${img}
-                        <span class="font-medium text-sm flex-1 truncate" style="color:var(--text);">${m.item_th}</span>
-                        <select onchange="updateMenuStatus('${m.id}', this.value, this)" style="color:${statusColorVar};">
-                            <option value="ปกติ" ${m.status === 'ปกติ' ? 'selected' : ''}>ปกติ</option>
-                            <option value="ขายดี" ${m.status === 'ขายดี' ? 'selected' : ''}>ขายดี</option>
-                            <option value="ต้องลอง" ${m.status === 'ต้องลอง' ? 'selected' : ''}>ต้องลอง</option>
-                            <option value="ใหม่" ${m.status === 'ใหม่' ? 'selected' : ''}>ใหม่</option>
-                            <option value="15m" ${m.status === '15m' ? 'selected' : ''}>รอ > 15m</option>
-                            <option value="30m" ${m.status === '30m' ? 'selected' : ''}>รอ > 30m</option>
-                            <option value="หมด" ${m.status === 'หมด' ? 'selected' : ''}>หมด</option>
-                            <option value="ไม่พร้อม" ${m.status === 'ไม่พร้อม' ? 'selected' : ''}>ไม่พร้อม</option>
-                            <option value="TH_Only" ${m.status === 'TH_Only' ? 'selected' : ''}>Takehome เท่านั้น</option>
-                            <option value="ลบ" ${m.status === 'ลบ' ? 'selected' : ''}>ลบ (ซ่อน)</option>
-                        </select>
-                    </div>
-                    ${optionsToggleBtn ? `<div class="mt-2 flex justify-end">${optionsToggleBtn}</div>` : ''}
-                    ${optionsPanel}
-                </div>
-            `;
-        }
-
-        function renderOptionsPanel(m) {
-            const config = Array.isArray(m.options_config) ? m.options_config : [];
-
-            const groupsHtml = config.map(group => {
-                const label = group.label_th || '';
-                const choicesHtml = (group.item_ids || []).map(id => {
-                    const opt = optionsMasterMap[id];
-                    if (!opt) return '';
-                    const isDisabled = opt.status === 'หมด';
-                    // name_th is the display field; name_en / name_cn available for future lang toggle
-                    const displayName = opt.name_th;
-                    const iconHtml = isDisabled
-                        ? `<span class="icon">${SVG_XMARK_SM}</span>`
-                        : `<span class="icon">${SVG_CHECK_SM}</span>`;
-                    return `<span class="choice-toggle ${isDisabled ? 'disabled' : ''}" onclick="toggleChoiceDisabled('${id}')">
-                        ${iconHtml} ${displayName}
-                    </span>`;
-                }).filter(Boolean).join('');
-
-                if (!choicesHtml) return '';
-                return `
-                    <div class="mb-2 last:mb-0">
-                        <div class="options-group-label">${label}</div>
-                        <div>${choicesHtml}</div>
-                    </div>
-                `;
-            }).filter(Boolean).join('');
-
-            return `
-                <div class="options-section">
-                    <p class="text-xs mb-2 inline-flex items-center gap-1" style="color:var(--text-faint);">${SVG_INFO_SM} กดเพื่อปิด/เปิดตัวเลือก (ลูกค้าจะไม่เห็นตัวเลือกที่ปิด)</p>
-                    ${groupsHtml || `<p class="text-xs text-center py-2" style="color:var(--text-faint);">ไม่มี options</p>`}
-                </div>
-            `;
-        }
-
-        function toggleMenuOptions(menuId) {
-            if (expandedMenus.has(menuId)) {
-                expandedMenus.delete(menuId);
-            } else {
-                expandedMenus.add(menuId);
-            }
-            renderMenuList();
-        }
-
-        async function toggleChoiceDisabled(optionId) {
-            const opt = optionsMasterMap[optionId];
-            if (!opt) return;
-
-            const newStatus = opt.status === 'หมด' ? 'ปกติ' : 'หมด';
-
-            // Optimistic update
-            opt.status = newStatus;
-            renderMenuList();
-
-            const { error } = await supabaseClient
-                .from('option_items')
-                .update({ status: newStatus })
-                .eq('id', optionId);
-
-            if (error) {
-                alert('บันทึกไม่สำเร็จ: ' + error.message);
-                loadMenusData();
-            }
-        }
-
-        async function updateMenuStatus(menuId, newStatus, selectElement) {
-            // อัปเดตสีทันทีแบบ real-time โดยไม่ต้อง re-render DOM ทั้งหมด
-            if (selectElement) selectElement.style.color = getMenuStatusColor(newStatus);
-
-            const { error } = await supabaseClient.from('menus').update({ status: newStatus }).eq('id', menuId);
-            if (error) {
-                alert('เปลี่ยนสถานะไม่สำเร็จ');
-                loadMenusData();
-                return;
-            }
-            // update cache
-            const menu = menusCache.find(x => x.id === menuId);
-            if (menu) menu.status = newStatus;
-        }
-
-        // ════════════════════════════════════════════════════════
-        // 6. AUDIO + REALTIME
-        // ════════════════════════════════════════════════════════
-        function toggleAudio() {
-            audioEnabled = !audioEnabled;
-            if (audioEnabled) {
-                // ถ้ายัง locked → ลอง unlock เลย
-                unlockAudio();
-                // เล่นเสียงทดสอบ
-                const sound = document.getElementById('notiSound');
-                sound.currentTime = 0;
-                sound.play().catch(() => {});
-            }
-            updateAudioBtn();
-        }
-
-        const ICON_SPEAKER_MUTE = '<svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25M15.75 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h4.181l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06Z" /></svg>';
-        const ICON_WARNING = '<svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>';
-        const ICON_SPEAKER_WAVE = '<svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" /></svg>';
-
-        function updateAudioBtn() {
-            const btn = document.getElementById('btnAudio');
-
-            if (!audioEnabled) {
-                btn.style.background = 'rgba(255,255,255,0.05)';
-                btn.style.color = 'var(--text-faint)';
-                btn.innerHTML = ICON_SPEAKER_MUTE;
-                btn.title = 'เปิดเสียงแจ้งเตือน';
-            } else if (!audioUnlocked) {
-                // เปิดแต่ browser ยัง block — รอ user คลิกที่ไหนก็ได้
-                btn.style.background = 'rgba(217,164,65,0.15)';
-                btn.style.color = 'var(--warning)';
-                btn.innerHTML = ICON_WARNING;
-                btn.title = 'กดที่ใดก็ได้ในหน้าเพื่อเปิดเสียง';
-            } else {
-                btn.style.background = 'rgba(79,183,131,0.15)';
-                btn.style.color = 'var(--success)';
-                btn.innerHTML = ICON_SPEAKER_WAVE;
-                btn.title = 'เสียงเปิดอยู่ (กดเพื่อปิด)';
-            }
-        }
-        // call once on load
-        updateAudioBtn();
-
-
-        // ════════════════════════════════════════════════════════
-        // 🔗 LINK HUB — QR + คัดลอกลิงก์
-        // ════════════════════════════════════════════════════════
-        const LINK_HUB = {
-            discord: { title: 'Discord',        url: 'https://discord.gg/UzdybfaSc' },
-            food:    { title: 'สั่งอาหาร Staff', url: 'https://vetrestaurant.vercel.app/customer.html?role=staff123' }
-        };
-
-        let currentLinkUrl = '';
-
-        function openLinkQr(key) {
-            const cfg = LINK_HUB[key];
-            if (!cfg) return;
-
-            currentLinkUrl = cfg.url;
-            document.getElementById('linkQrTitle').innerText = cfg.title;
-
-            const copyBtn = document.getElementById('linkQrCopyBtn');
-            copyBtn.classList.remove('is-done');
-            copyBtn.querySelector('span').innerText = 'คัดลอกลิงก์';
-
-            const box = document.getElementById('linkQrBox');
-            box.innerHTML = '';
-            if (typeof QRCode === 'function') {
-                try {
-                    new QRCode(box, {
-                        text: cfg.url,
-                        width: 400, height: 400,
-                        colorDark: '#000000', colorLight: '#ffffff',
-                        correctLevel: QRCode.CorrectLevel.M
-                    });
-                } catch (e) {
-                    console.error('QR render failed:', e);
-                    box.innerHTML = '<div class="qr-fallback">สร้าง QR ไม่สำเร็จ<br>ใช้ปุ่มคัดลอกลิงก์ด้านล่างแทนได้</div>';
-                }
-            } else {
-                // ไลบรารี QR โหลดไม่ทัน (เน็ตหลุดตอนเปิดหน้า)
-                box.innerHTML = '<div class="qr-fallback">ยังโหลด QR ไม่ได้ (ไม่มีอินเทอร์เน็ต)<br>ใช้ปุ่มคัดลอกลิงก์ด้านล่างแทนได้</div>';
-            }
-
-            document.getElementById('linkQrModal').classList.remove('hidden');
-        }
-
-        function closeLinkQr() {
-            document.getElementById('linkQrModal').classList.add('hidden');
-        }
-
-        function copyLinkUrl() {
-            const btn = document.getElementById('linkQrCopyBtn');
-            const label = btn.querySelector('span');
-            const done = () => {
-                btn.classList.add('is-done');
-                label.innerText = 'คัดลอกแล้ว';
-                setTimeout(() => { btn.classList.remove('is-done'); label.innerText = 'คัดลอกลิงก์'; }, 1800);
-            };
-
-            const legacyCopy = () => {
-                // Safari บนแท็บเล็ตที่เข้าผ่าน HTTP จะไม่มี Clipboard API
-                const ta = document.createElement('textarea');
-                ta.value = currentLinkUrl;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                ta.setSelectionRange(0, currentLinkUrl.length);
-                try { document.execCommand('copy'); done(); }
-                catch (e) { label.innerText = 'คัดลอกไม่สำเร็จ'; }
-                document.body.removeChild(ta);
-            };
-
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(currentLinkUrl).then(done).catch(legacyCopy);
-            } else {
-                legacyCopy();
-            }
-        }
-
-        // ปิด modal ด้วย Esc
-        document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape') return;
-            const m = document.getElementById('linkQrModal');
-            if (m && !m.classList.contains('hidden')) closeLinkQr();
-        });
-
-        // ════════════════════════════════════════════════════════
-        // 🔌 CONNECTION MONITOR
-        // ตรวจ 2 ทาง: navigator.onLine (network stack)
-        // + สถานะ Supabase Realtime channel — จับกรณีเน็ต "ดูเหมือนต่อ"
-        //   แต่ WebSocket ตายเงียบ ซึ่งอันตรายมากกับ KDS เพราะครัวจะ
-        //   ไม่รู้เลยว่าออเดอร์ใหม่ไม่เข้า
-        // ════════════════════════════════════════════════════════
-        const Conn = {
-            bannerDismissed: false,
-            offline: false,
-            channels: {},
-            _retryTimers: {},
-
-            isOffline() {
-                if (!navigator.onLine) return true;
-                return Object.values(this.channels).some(
-                    st => st === 'CHANNEL_ERROR' || st === 'TIMED_OUT'
-                );
-            },
-
-            render() {
-                const nowOffline = this.isOffline();
-                const badge = document.getElementById('connBadge');
-                const banner = document.getElementById('offlineBanner');
-
-                if (badge) badge.classList.toggle('is-hidden', !nowOffline);
-                if (banner) banner.classList.toggle('is-open', nowOffline && !this.bannerDismissed);
-
-                // offline → online: ดึงออเดอร์ที่ตกหล่นระหว่างเน็ตหลุดกลับมา
-                if (this.offline && !nowOffline) {
-                    this.bannerDismissed = false;
-                    try { if (typeof initKDS === 'function') initKDS(); }
-                    catch (e) { console.warn('resync failed:', e); }
-                }
-                this.offline = nowOffline;
-            },
-
-            channelStatus(name) {
-                return (status) => {
-                    if (status === 'CLOSED') return;   // เกิดตอน unsubscribe ปกติด้วย
-                    this.channels[name] = status;
-                    this.render();
-
-                    if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') && navigator.onLine) {
-                        if (this._retryTimers[name]) return;
-                        this._retryTimers[name] = setTimeout(() => {
-                            this._retryTimers[name] = null;
-                            try { supabaseClient.realtime.connect(); } catch (e) { }
-                        }, 4000);
-                    }
-                };
-            },
-
-            init() {
-                window.addEventListener('offline', () => {
-                    this.bannerDismissed = false;   // เน็ตหลุดรอบใหม่ = เตือนใหม่
-                    this.render();
-                });
-                window.addEventListener('online', () => {
-                    this.channels = {};             // ล้างสถานะเก่า ให้ channel รายงานใหม่
-                    this.render();
-                });
-                document.addEventListener('visibilitychange', () => {
-                    if (!document.hidden) this.render();
-                });
-                this.render();
-            }
-        };
-
-        function dismissOfflineBanner() {
-            Conn.bannerDismissed = true;
-            Conn.render();
-        }
-
-        // Real-time: New order_items in this station
-        supabaseClient.channel('kds_orders')
-            .on('postgres_changes', { 
-                event: 'INSERT', 
-                schema: 'public', 
-                table: 'order_items',
-                filter: `kds_station=eq.${currentStation}` 
-            }, () => {
-                if (audioEnabled && audioUnlocked) {
-                    const sound = document.getElementById('notiSound');
-                    sound.currentTime = 0; 
-                    sound.play().catch(() => {});
-                }
-                initKDS();
-            }).subscribe(Conn.channelStatus('kds_orders'));
-
-        // Real-time: order updates (move table)
-        supabaseClient.channel('kds_table_move')
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => {
-                initKDS();
-            }).subscribe(Conn.channelStatus('kds_table_move'));
-
-        // Real-time: sessions changes (เช่น เปลี่ยนส่วนลดทีหลังผ่าน staff.html) — sync ส่วนลด/จำนวนคนให้ทันที
-        supabaseClient.channel('kds_sessions')
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sessions' }, () => {
-                initKDS();
-            }).subscribe(Conn.channelStatus('kds_sessions'));
-
-        // Real-time: option_items status changes (syncs with Admin toggles)
-        supabaseClient.channel('kds_option_items')
-            .on('postgres_changes', {
-                event: 'UPDATE',
-                schema: 'public',
-                table: 'option_items',
-                filter: `station_th=eq.${currentStation}`
-            }, (payload) => {
-                const updated = payload.new;
-                if (updated && updated.id && optionsMasterMap[updated.id] !== undefined) {
-                    Object.assign(optionsMasterMap[updated.id], updated);
-                    if (currentPanel === 'menus') renderMenuList();
-                }
-            }).subscribe(Conn.channelStatus('kds_option_items'));
-
-        Conn.init();
-
-        // ════════════════════════════════════════════════════════
-        // 7. TIMERS
-        // ════════════════════════════════════════════════════════
-        // Re-render board every 10s (update timer color)
-        setInterval(renderBoard, 10000);
-        
-        // Update clock
-        setInterval(() => {
-            document.getElementById('currentTime').innerText = new Date().toLocaleTimeString('th-TH');
-        }, 1000);
-        
-        // Auto-refresh sales panel every 60s if visible
-        setInterval(() => {
-            if (currentPanel === 'sales') {
-                loadSalesData();
-            }
-        }, 60000);
-    </script>
-    <!-- CANCEL CONFIRMATION MODAL -->
-<div id="cancelModal" class="fixed inset-0 z-[200] hidden flex items-center justify-center p-4">
-    <!-- Backdrop: ความมืด/เบลอเท่ากับ admin.html / staff.html -->
-    <div class="absolute inset-0 modal-backdrop-soft"></div>
-    
-    <!-- Modal Card -->
-    <div class="relative w-full max-w-sm p-8 shadow-2xl transform transition-all" style="background:var(--surface); border:1px solid var(--border-strong); border-radius:20px;">
-        <div class="flex flex-col items-center text-center">
-            <!-- Warning Icon -->
-            <div class="w-20 h-20 rounded-full flex items-center justify-center mb-6" style="background:rgba(241,102,106,0.1); color:var(--danger);">
-                <svg class="hi" style="width:40px;height:40px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-            </div>
-            
-            <h3 class="text-2xl font-bold mb-2" style="color:var(--text);">ยืนยันการยกเลิก?</h3>
-            <p class="mb-8 leading-relaxed" style="color:var(--text-dim);">เมื่อยกเลิกออเดอร์จะถูกย้ายไปยังประวัติทันที</p>
-            
-            <div class="flex gap-3 w-full">
-                <button onclick="closeCancelModal()" class="flex-1 py-4 font-bold transition-all uppercase tracking-widest text-xs" style="border-radius:12px; background:rgba(255,255,255,0.05); color:var(--text-dim); border:none;">
-                    ไม่
-                </button>
-                <button id="confirmCancelBtn" class="flex-1 py-4 font-black transition-all uppercase tracking-widest text-xs" style="border-radius:12px; background:var(--danger); color:white; border:none; box-shadow:0 4px 20px rgba(241,102,106,0.3);">
-                    ยืนยัน
-                </button>
-            </div>
+    <main><div id="stockBar" hidden></div><div id="board"></div></main>
+
+<script>
+if (!VT.guard(['kds', 'kitchen', 'admin'])) throw new Error('no access');
+const { $, esc, ic } = VT;
+const sb = supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM');
+const STATION = localStorage.getItem('kds_station');
+if (!STATION) location.replace('index.html');
+document.title = `VETRES | ครัว ${STATION}`;
+$('stationName').textContent = `ซุ้ม${STATION}`;
+$('backBtn').innerHTML = ic('back');
+$('toolsBtn').innerHTML = `${ic('menu', 18)}เครื่องมือ`;
+VT.sound.paint();
+
+// ═══ กระดานออเดอร์ ═══
+const KINDS = { all: 'ทั้งหมด', dine_in: 'ทานที่ร้าน', takehome: 'กลับบ้าน', staff: 'พนักงาน' };
+let orders = [], kind = 'all', oldestFirst = true, highlight = null, seen = null, loadSeq = 0, servedToday = 0, billsDone = 0, lastHtml = '';
+const busy = new Set();    // รายการที่กดแล้ว รอฐานข้อมูลตอบ
+const stamped = new Map(); // แถวที่กำลังโชว์ตรา "เสร็จ"
+
+async function loadOrders() {
+    const seq = ++loadSeq;
+    const { data, error } = await sb.from('order_items')
+        .select('id, order_id, menu_id, item_name_th, quantity, option, note, is_takehome, created_at, orders!inner(table_id, order_type, th_code, staff_name, note, sessions(pax, discount))')
+        .eq('kds_station', STATION).eq('status', 'pending').gte('created_at', VT.dayStart()).order('created_at');
+    if (seq !== loadSeq) return;
+    if (error) { VT.fail('โหลดออเดอร์ไม่สำเร็จ', error); return; }
+    const map = new Map();
+    data.filter(i => !busy.has(i.id)).forEach(i => {
+        const o = i.orders;
+        if (!map.has(i.order_id)) map.set(i.order_id, { id: i.order_id, at: i.created_at, type: o.order_type, ...describe(o), rows: new Map() });
+        const t = map.get(i.order_id), k = [i.item_name_th, i.option || '', i.note || '', i.is_takehome].join('¦');
+        if (!t.rows.has(k)) t.rows.set(k, { k: i.order_id + '¦' + k, menuId: i.menu_id, name: i.item_name_th, option: i.option, note: i.note, box: i.is_takehome && o.order_type !== 'takehome', qty: 0, ids: [] });
+        const r = t.rows.get(k); r.qty += i.quantity || 1; r.ids.push(i.id);
+    });
+    orders = [...map.values()].map(t => ({ ...t, rows: [...t.rows.values()] }));
+    const fresh = seen ? orders.filter(o => !seen.has(o.id)).map(o => o.id) : [];
+    seen = new Set([...(seen || []), ...orders.map(o => o.id)]);
+    fresh.forEach(id => { newOrders.add(id); setTimeout(() => { newOrders.delete(id); render(); }, 20000); });
+    render(fresh);
+}
+const newOrders = new Set();
+
+function describe(o) {
+    const s = Array.isArray(o.sessions) ? o.sessions[0] : o.sessions, note = String(o.note || '');
+    if (o.order_type === 'takehome') {
+        const n = String(o.th_code || '').replace(/\D/g, ''), d = note.startsWith('TH_DISC|') ? parseFloat(note.split('|')[1]) || 0 : 0;
+        return { title: n ? `TH${n.padStart(2, '0')}` : 'กลับบ้าน', meta: d ? `ลด ${d}%` : '' };
+    }
+    if (o.order_type === 'staff') {
+        const p = note.startsWith('STAFF|') ? note.split('|') : [];
+        return { title: (p[1] || o.staff_name || 'พนักงาน').trim(), meta: [(p[2] || '').trim() && `ซุ้ม${p[2].trim()}`, 'ลด 10%'].filter(Boolean).join(' · ') };
+    }
+    return { title: `โต๊ะ ${o.table_id || '??'}`, meta: [s && s.pax ? `${s.pax} ท่าน` : '', o.staff_name ? `บริกร ${o.staff_name}` : '', s && Number(s.discount) ? `ลด ${Number(s.discount)}%` : ''].filter(Boolean).join(' · ') };
+}
+
+const dishes = list => list.reduce((s, o) => s + o.rows.filter(r => !stamped.has(r.k)).reduce((a, r) => a + r.qty, 0), 0);
+
+function render(fresh = []) {
+    if (gesture) return;
+    const board = $('board'), total = dishes(orders);
+    $('activeCount').textContent = total;
+    $('filterBtn').innerHTML = `${KINDS[kind]}${ic('down', 14, 2)}`;
+    $('filterBtn').classList.toggle('on', kind !== 'all');
+    let list = orders.filter(o => kind === 'all' || (kind === 'takehome' ? o.type === 'takehome' : o.type === kind));
+    if (!oldestFirst) list = [...list].reverse();
+    const rush = total > 12;
+    $('rushTag').hidden = !rush;
+    board.className = !list.length ? 'none' : rush ? 'rush' : list.length && list.length <= 2 && total <= 6 ? 'big' : '';
+    if (highlight && !orders.some(o => o.rows.some(r => r.name === highlight))) highlight = null;
+    const html = list.map(ticket).join('') || (kind === 'all' ? VT.paw('เคลียร์หมดแล้ว', 'ไม่มีออเดอร์ค้างในซุ้มนี้') : `<div class="empty"><p>ไม่มีออเดอร์${KINDS[kind]}ค้างอยู่</p></div>`);
+    if (html !== lastHtml || fresh.length) {
+        lastHtml = html;
+        board.innerHTML = html;
+        fresh.forEach(id => { const el = board.querySelector(`[data-tk="${id}"]`); if (el) el.classList.add('printIn'); });
+    }
+    renderBatch();
+}
+
+function ticket(o) {
+    const m = VT.mins(o.at), late = m >= 20 ? 'err' : m >= 15 ? 'warn' : '', dim = highlight && !o.rows.some(r => r.name === highlight);
+    return `<div class="tk hang" data-tk="${o.id}" ${dim ? 'style="opacity:.35"' : ''}><article class="paper ${late ? 'edge' : ''}" ${late ? `style="--edge:var(--${late})"` : ''}>
+        ${late ? `<div class="strip"><span>${late === 'err' ? 'ด่วน' : 'รอนาน'}</span><span>รอ ${m} นาที</span></div>` : ''}
+        <div class="between" style="align-items:flex-start;margin-bottom:12px">
+            <div><div class="row" style="gap:8px;flex-wrap:wrap"><h2>${esc(o.title)}</h2><span class="tag">${KINDS[o.type] || ''}</span>${newOrders.has(o.id) ? '<span class="tag" style="background:var(--stamp);color:var(--onstamp)">ใหม่</span>' : ''}</div>${o.meta ? `<p class="sm t-dim" style="margin-top:6px">${esc(o.meta)}</p>` : ''}</div>
+            <div style="text-align:right;flex:0 0 auto"><span class="min ${late ? `t-${late}` : 't-dim'}">${m}<span style="font-size:.5em">m</span></span><span class="xs mono t-dim">${VT.hm(o.at)}</span></div>
         </div>
-    </div>
-</div>
+        ${o.rows.map(r => row(r)).join('')}
+    </article></div>`;
+}
 
-<!-- 🔳 LINK QR MODAL -->
-<div id="linkQrModal" class="hidden flex items-center justify-center"
-     style="position:fixed; inset:0; z-index:220; padding:16px;">
-    <div class="absolute inset-0 modal-backdrop-soft" onclick="closeLinkQr()"></div>
+function row(r) {
+    const done = stamped.has(r.k), k = esc(r.k);
+    return `<div class="it ${highlight === r.name ? 'hl' : ''} ${done ? 'done' : ''}" data-k="${k}">
+        <button type="button" class="del" tabindex="-1" aria-hidden="true" onclick="cancelRow(this)">${ic('trash', 22)}ยกเลิก</button>
+        <div class="in"><button type="button" class="hold" aria-haspopup="menu">${esc(r.name)}${r.qty > 1 ? ` <span class="mono t-stamp">×${r.qty}</span>` : ''}
+            ${r.option || r.box ? `<span style="display:block;margin-top:1px">${VT.chips(r.option)}${r.box ? '<span class="box">ใส่กล่อง</span>' : ''}</span>` : ''}${r.note ? `<span class="note">※ ${esc(r.note)}</span>` : ''}</button>
+            ${done ? '<span class="stamp">เสร็จ</span>' : `<button type="button" class="serve" aria-label="เสร็จ ${esc(r.name)}" onclick="serve(this)">${ic('check', 26, 2.2)}</button>`}</div></div>`;
+}
+const findRow = k => { for (const o of orders) { const r = o.rows.find(r => r.k === k); if (r) return { o, r }; } return null; };
+const rowOf = el => findRow(el.closest('.it').dataset.k);
 
-    <div class="relative shadow-2xl"
-         style="width:100%; max-width:320px; padding:28px; background:var(--surface); border:1px solid var(--border-strong); border-radius:20px;">
-        <div class="flex items-center justify-between mb-6">
-            <h3 id="linkQrTitle" class="text-lg font-semibold" style="color:var(--text);"></h3>
-            <button onclick="closeLinkQr()" class="flex items-center justify-center transition-all"
-                    style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,0.05);color:var(--text-faint);border:none;">
-                <svg class="hi" style="width:16px;height:16px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-            </button>
-        </div>
+async function setStatus(ids, status) {
+    const now = new Date().toISOString();
+    return sb.from('order_items').update({ status, served_at: status === 'served' ? now : null, cancelled_at: status === 'cancel' ? now : null, cancelled_by: status === 'cancel' ? 'kitchen' : null }).in('id', ids);
+}
 
-        <div id="linkQrBox" class="qr-box"></div>
+async function serve(btn) {
+    const f = rowOf(btn);
+    if (!f || stamped.has(f.r.k)) return;
+    const { o, r } = f;
+    r.ids.forEach(i => busy.add(i));
+    if (navigator.vibrate) navigator.vibrate(12);
+    let undone = false;
+    stamped.set(r.k, setTimeout(() => {
+        const el = document.querySelector(`[data-tk="${o.id}"]`);
+        const last = o.rows.every(x => stamped.has(x.k));
+        if (last && el) { billsDone++; spike(o, el.getBoundingClientRect()); }
+        dropRow(o.id, r.k);
+    }, 750));
+    render();
+    const q = setStatus(r.ids, 'served');
+    VT.toast(`${ic('check', 18, 2).replace('class="ic"', 'class="ic" style="display:inline-block;vertical-align:-3px;margin-right:8px"')}<b>${esc(r.name)}</b> เสร็จ · ${esc(o.title)}`, { undo: async () => {
+        undone = true;
+        clearTimeout(stamped.get(r.k)); stamped.delete(r.k);
+        await q; await restore(r.ids);
+        servedToday -= r.qty;
+    } });
+    const { error } = await q;
+    if (error) { clearTimeout(stamped.get(r.k)); stamped.delete(r.k); r.ids.forEach(i => busy.delete(i)); VT.fail('บันทึกไม่สำเร็จ', error); loadOrders(); return; }
+    setTimeout(() => { if (!undone) r.ids.forEach(i => busy.delete(i)); }, 3000);
+    if (undone) return;
+    const before = servedToday; servedToday += r.qty;
+    const hit = [50, 100, 150, 200, 300, 400, 500].find(n => before < n && servedToday >= n);
+    if (hit) cheer(hit);
+}
+function dropRow(orderId, k) {
+    stamped.delete(k);
+    orders = orders.map(o => o.id === orderId ? { ...o, rows: o.rows.filter(r => r.k !== k) } : o).filter(o => o.rows.length);
+    render();
+}
+async function restore(ids) {
+    const { error } = await setStatus(ids, 'pending');
+    ids.forEach(i => busy.delete(i));
+    if (error) VT.fail('เลิกทำไม่สำเร็จ', error);
+    loadOrders();
+}
+async function cancelRow(el) {
+    const f = el.r ? el : rowOf(el);
+    if (!f) return;
+    const ok = await VT.ask({ title: `ยกเลิก${f.r.name}${f.r.qty > 1 ? ` ×${f.r.qty}` : ''}?`, sub: `${esc(f.o.title)} · ${KINDS[f.o.type]}`, text: 'รายการจะย้ายไปอยู่ในประวัติ ดึงกลับได้ภายหลัง', yes: 'ยกเลิกรายการ', no: 'ไม่ยกเลิก', kind: 'red' });
+    lastHtml = '';
+    if (!ok) { render(); return; }
+    f.r.ids.forEach(i => busy.add(i));
+    dropRow(f.o.id, f.r.k);
+    const { error } = await setStatus(f.r.ids, 'cancel');
+    if (error) { f.r.ids.forEach(i => busy.delete(i)); VT.fail('ยกเลิกไม่สำเร็จ', error); loadOrders(); return; }
+    VT.toast(`ยกเลิก <b>${esc(f.r.name)}</b> แล้ว`, { undo: () => restore(f.r.ids) });
+}
 
-        <div class="text-center">
-            <button type="button" id="linkQrCopyBtn" class="qr-copy-btn" onclick="copyLinkUrl()">
-                <svg class="hi" style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" /></svg>
-                <span>คัดลอกลิงก์</span>
-            </button>
-        </div>
-    </div>
-</div>
+// ── กดค้าง = เมนูลัด, ปัดซ้าย = ยกเลิก ──
+let gesture = null;
+$('board').addEventListener('pointerdown', e => {
+    const it = e.target.closest('.it');
+    if (!it || e.button || e.target.closest('.serve, .del') || it.classList.contains('done')) return;
+    document.querySelectorAll('.it.open').forEach(x => { if (x !== it) shut(x); });
+    gesture = { it, x: e.clientX, y: e.clientY, dx: 0, base: it.classList.contains('open') ? -104 : 0, id: e.pointerId };
+    gesture.hold = setTimeout(() => { const g = gesture; gesture = null; if (g) quickMenu(g.it); }, 450);
+});
+addEventListener('pointermove', e => {
+    const g = gesture;
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.swipe && Math.hypot(dx, dy) > 10) { clearTimeout(g.hold); if (Math.abs(dx) > Math.abs(dy)) g.swipe = true; else { gesture = null; return; } }
+    if (g.swipe) { g.dx = Math.max(-130, Math.min(0, g.base + dx)); const n = g.it.querySelector('.in'); n.style.transition = 'none'; n.style.transform = `translateX(${g.dx}px)`; }
+});
+function endGesture() {
+    const g = gesture; if (!g) return;
+    clearTimeout(g.hold); gesture = null;
+    const n = g.it.querySelector('.in'); n.style.transition = '';
+    if (g.swipe) { if (g.dx < -52) { g.it.classList.add('open'); n.style.transform = 'translateX(-104px)'; const d = g.it.querySelector('.del'); d.tabIndex = 0; d.removeAttribute('aria-hidden'); } else shut(g.it); }
+    else if (g.it.classList.contains('open')) shut(g.it);
+}
+function shut(it) { it.classList.remove('open'); it.querySelector('.in').style.transform = ''; }
+addEventListener('pointerup', endGesture); addEventListener('pointercancel', endGesture);
+$('board').addEventListener('contextmenu', e => { if (e.target.closest('.it')) e.preventDefault(); });
+$('board').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('hold')) { e.preventDefault(); quickMenu(e.target.closest('.it')); } });
 
-<!-- 📶 แจ้งเตือนเน็ตหลุด (ปิดได้ ดูออเดอร์ต่อได้ตามปกติ) -->
-<div id="offlineBanner" class="offline-banner" role="alert" aria-live="assertive">
-    <div class="offline-banner-icon" aria-hidden="true">
-        <svg class="hi" style="width:18px;height:18px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20.25h.008v.008H12v-.008ZM3 8.688a15.66 15.66 0 0 1 18 0M6.75 12.313a10.5 10.5 0 0 1 10.5 0M9.75 15.938a5.25 5.25 0 0 1 4.5 0M3 3l18 18" /></svg>
-    </div>
-    <div class="offline-banner-text">
-        <strong>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</strong>
-        <span>ออเดอร์ใหม่จะยังไม่เข้าจนกว่าจะกลับมาออนไลน์</span>
-    </div>
-    <button type="button" class="offline-banner-close" onclick="dismissOfflineBanner()"
-            aria-label="ปิดแจ้งเตือน" title="ปิดแจ้งเตือน">
-        <svg class="hi" style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-    </button>
-</div>
+function quickMenu(it) {
+    const f = findRow(it.dataset.k); if (!f) return;
+    const m = menus.find(x => x.id === f.r.menuId) || menus.find(x => x.item_th === f.r.name), on = s => m && m.status === s;
+    if (navigator.vibrate) navigator.vibrate(10);
+    const b = (i, c, label, act, checked) => `<button type="button" role="menuitem" class="nav t-${c}" style="min-height:52px" data-a="${act}">${ic(i, 20, 1.8)}<span class="grow" style="color:var(--print)">${label}</span>${checked ? ic('check', 18, 2.4) : ''}</button>`;
+    const p = VT.pop(it.querySelector('.hold'), `<div style="padding:8px 12px 6px;font-weight:600">${esc(f.r.name)}</div>
+        ${m ? b('hash', 'stamp', m.stock_left != null ? `เหลือ ${m.stock_left} จาน` : 'ใส่จำนวนที่เหลือ', 'stock') + b('x', 'err', 'หมด', 'out', on('หมด')) + b('clock', 'warn', 'รอนาน 15 นาที', 'slow', on('15m')) : ''}
+        ${b('brush', 'stamp', 'ไฮไลต์', 'mark', highlight === f.r.name)}${b('trash', 'err', 'ยกเลิกรายการนี้', 'cancel')}`, { label: f.r.name });
+    p.onclick = e => {
+        const a = (e.target.closest('[data-a]') || { dataset: {} }).dataset.a; if (!a) return;
+        VT.closePop();
+        if (a === 'stock') stockDialog(m.id);
+        if (a === 'out') setMenuStatus(m.id, on('หมด') ? 'ปกติ' : 'หมด', true);
+        if (a === 'slow') setMenuStatus(m.id, on('15m') ? 'ปกติ' : '15m', true);
+        if (a === 'mark') { highlight = highlight === f.r.name ? null : f.r.name; render(); }
+        if (a === 'cancel') cancelRow(f);
+    };
+}
+function renderBatch() {
+    let el = $('batch');
+    if (highlight) document.body.dataset.nav = 1; else delete document.body.dataset.nav;
+    if (!highlight) { if (el) el.remove(); return; }
+    const rows = orders.flatMap(o => o.rows).filter(r => r.name === highlight && !stamped.has(r.k)), by = {};
+    rows.forEach(r => { const k = VT.opts(r.option).join(', ') || 'ปกติ'; by[k] = (by[k] || 0) + r.qty; });
+    if (!el) { el = document.createElement('div'); el.id = 'batch'; el.setAttribute('role', 'status'); document.body.append(el); }
+    el.innerHTML = `<span class="t-stamp"><b class="mono" style="font-size:30px">${rows.reduce((s, r) => s + r.qty, 0)}</b> จาน</span><span class="grow"><b style="display:block;font-weight:600">${esc(highlight)}</b><span class="sm t-dim">${Object.entries(by).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')}</span></span><button type="button" class="ib t-dim" aria-label="เลิกไฮไลต์" onclick="highlight=null;render()">${ic('x', 18)}</button>`;
+}
+function openFilter(btn) {
+    const n = k => orders.filter(o => k === 'all' || o.type === k).length;
+    const p = VT.pop(btn, Object.entries(KINDS).map(([k, l]) => `<button type="button" class="nav" role="menuitemradio" aria-checked="${kind === k}" data-k="${k}" ${kind === k ? 'style="color:var(--stamp)"' : ''}><span class="grow">${l}</span><span class="mono sm t-dim">${n(k)} ใบ</span></button>`).join('') + `<div style="height:1px;margin:6px 12px;background:var(--fline)"></div><button type="button" class="nav" role="menuitemcheckbox" aria-checked="${oldestFirst}" data-sort><span class="grow">ด่วนก่อน</span><span class="sw" aria-checked="${oldestFirst}" aria-hidden="true"></span></button>`, { width: 240, label: 'เลือกประเภทออเดอร์' });
+    p.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) kind = b.dataset.k; else oldestFirst = !oldestFirst; VT.closePop(); render(); };
+}
+
+// ── บิลเสร็จ / ฉลองยอด ──
+let spikeT = 0; const pile = [];
+function spike(o, box) {
+    if (VT.still()) return;
+    clearTimeout(spikeT);
+    const old = $('spike'); if (old) old.remove();
+    pile.push({ t: o.title, r: [4, -5, 6, -8][pile.length % 4] }); if (pile.length > 4) pile.shift();
+    const el = document.createElement('div'); el.id = 'spike'; el.setAttribute('aria-hidden', 'true');
+    const fx = box.left + box.width / 2 - (innerWidth - 150), fy = box.top + box.height / 2 - (innerHeight - 140);
+    el.innerHTML = `<div class="base"></div><div class="rod"></div>${pile.map((b, i) => { const last = i === pile.length - 1; return `<div class="bill paper ${last ? 'new' : ''}" style="--r:${b.r}deg;--fx:${fx}px;--fy:${fy}px;bottom:${96 - (pile.length - 1 - i) * 12}px;z-index:${last ? 4 : 1}">${esc(b.t)}</div>`; }).join('')}<div class="rod tip"></div><div class="cnt">${billsDone === 1 ? 'บิลแรกของวัน!' : `ทำไปแล้ว <b>${billsDone}</b> บิล`}</div>`;
+    document.body.append(el);
+    spikeT = setTimeout(() => el.remove(), 3050);
+}
+function cheer(n) {
+    const a = document.createElement('div'), c = document.createElement('div');
+    a.id = 'cheer'; a.innerHTML = VT_PAW; c.id = 'cheerCard'; c.setAttribute('role', 'status'); c.innerHTML = `ครบ <span class="mono t-stamp">${n}</span> จานแล้ว!<span class="sm t-dim" style="display:block;font-weight:400">ซุ้ม${esc(STATION)}วันนี้</span>`;
+    document.body.append(a, c); setTimeout(() => { a.remove(); c.remove(); }, 5000);
+}
+
+// ═══ เมนู: สถานะ ตัวเลือก จำนวนที่เหลือ ═══
+const STATUS = { 'ปกติ': 'ปกติ', 'ขายดี': 'ขายดี', 'ต้องลอง': 'ต้องลอง', 'ใหม่': 'ใหม่', '15m': 'รอ > 15m', '30m': 'รอ > 30m', 'หมด': 'หมด', 'ไม่พร้อม': 'ไม่พร้อม', 'TH_Only': 'กลับบ้านเท่านั้น', 'ลบ': 'ซ่อน' };
+const statusColor = s => ['หมด', 'ไม่พร้อม'].includes(s) ? 'err' : ['15m', '30m'].includes(s) ? 'warn' : ['ขายดี', 'ต้องลอง', 'ใหม่'].includes(s) ? 'vio' : '';
+let menus = [], optMap = {};
+async function loadMenus() {
+    const [a, b] = await Promise.all([
+        sb.from('menus').select('id, item_th, status, image_url, options_config, stock_left').eq('station_th', STATION).neq('status', 'ลบ').order('sort_order'),
+        sb.from('option_items').select('id, name_th, status').eq('station_th', STATION)
+    ]);
+    if (a.error || b.error) { VT.fail('โหลดเมนูไม่สำเร็จ', a.error || b.error); return; }
+    menus = a.data; optMap = Object.fromEntries(b.data.map(o => [o.id, o]));
+    paintMenus();
+}
+function paintMenus() {
+    const c = menus.filter(m => m.stock_left != null), bar = $('stockBar');
+    bar.hidden = !c.length;
+    bar.innerHTML = c.map(m => `<button type="button" class="stk ${m.stock_left <= 3 ? 'low' : ''}" onclick="stockDialog('${m.id}')">${esc(m.item_th)}${m.stock_left ? ` เหลือ <b>${m.stock_left}</b>` : ' <b>หมด</b>'}</button>`).join('');
+    if (VT.drawerId() === 'menus') { const d = document.querySelector('.drawer .dbody'), y = d.scrollTop; d.innerHTML = menuList(); d.scrollTop = y; }
+    if (VT.drawerId() === 'tools') openTools();
+}
+function menuList() {
+    return '<p class="sm t-dim" style="margin-bottom:8px">เปลี่ยนแล้วหน้าลูกค้าและพนักงานเห็นทันที ใส่จำนวนเฉพาะตอนใกล้หมด แล้วระบบจะนับถอยหลังให้</p>' + menus.map(m => {
+        const groups = (Array.isArray(m.options_config) ? m.options_config : []).map(g => ({ label: g.label_th, items: (g.item_ids || []).map(i => optMap[i]).filter(Boolean) })).filter(g => g.items.length);
+        const n = m.stock_left;
+        return `<div style="padding:10px 0;border-bottom:1px solid var(--fline)"><div class="row" style="gap:12px;flex-wrap:wrap">
+            ${m.image_url ? `<img class="thumb" src="${esc(m.image_url)}" alt="" loading="lazy">` : '<span class="thumb"></span>'}
+            <span class="grow" style="font-weight:500;min-width:104px">${esc(m.item_th)}</span>
+            ${n == null ? `<button type="button" class="btn" style="min-height:44px;padding:0 12px" onclick="stockDialog('${m.id}')">ใส่จำนวน</button>`
+                : `<span class="left" role="group" aria-label="จำนวนที่เหลือ ${esc(m.item_th)}"><button type="button" aria-label="ลด" ${n ? '' : 'disabled'} onclick="setStock('${m.id}', ${n - 1})">${ic('minus', 18, 2)}</button><button type="button" class="n ${n <= 3 ? 't-err' : 't-stamp'}" aria-label="แก้จำนวน" onclick="stockDialog('${m.id}')">${n}</button><button type="button" aria-label="เพิ่ม" onclick="setStock('${m.id}', ${n + 1})">${ic('plus', 18, 2)}</button></span>`}
+            <select class="fld t-${statusColor(m.status)}" style="width:128px;min-height:44px;padding:0 8px" aria-label="สถานะ ${esc(m.item_th)}" onchange="setMenuStatus('${m.id}', this.value)">${Object.entries(STATUS).map(([v, l]) => `<option value="${v}" ${v === m.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        </div>${groups.map(g => `<div style="padding:8px 0 2px 58px"><span class="xs t-dim">${esc(g.label)} · แตะเพื่อปิด/เปิด</span><div>${g.items.map(o => `<button type="button" class="op" aria-pressed="${o.status !== 'หมด'}" onclick="toggleOption('${o.id}')">${esc(o.name_th)}</button>`).join('')}</div></div>`).join('')}</div>`;
+    }).join('');
+}
+function stockDialog(id) {
+    const m = menus.find(x => x.id === id); if (!m) return;
+    const w = VT.dialog({ title: m.item_th, sub: m.stock_left != null ? `ตอนนี้เหลือ ${m.stock_left} จาน` : 'เหลืออีกกี่จาน', body: `<div class="nums">${Array.from({ length: 10 }, (_, i) => `<button type="button" aria-pressed="${m.stock_left === i + 1}" data-n="${i + 1}">${i + 1}</button>`).join('')}</div>
+        <form class="row" style="margin-top:10px"><input class="fld mono grow" inputmode="numeric" maxlength="3" placeholder="มากกว่า 10 พิมพ์ตรงนี้" aria-label="จำนวนที่เหลือ"><button class="btn">ใส่</button></form>
+        <p class="sm t-dim" style="margin-top:12px">ทุกออเดอร์ใหม่จะหักให้เอง เหลือ 0 ระบบปิดเมนูให้</p>`,
+        acts: `${m.stock_left != null ? '<button type="button" class="btn bare" data-off>เลิกนับ</button>' : ''}<button type="button" class="btn red" data-out>หมดแล้ว</button>` });
+    w.querySelector('.nums').onclick = e => { const n = e.target.dataset.n; if (n) { VT.closeDialog(); setStock(id, +n); } };
+    w.querySelector('form').onsubmit = e => { e.preventDefault(); const n = parseInt(e.target[0].value, 10); if (n >= 0) { VT.closeDialog(); setStock(id, n); } };
+    if (m.stock_left != null) w.querySelector('[data-off]').onclick = () => { VT.closeDialog(); setStock(id, null); };
+    w.querySelector('[data-out]').onclick = () => { VT.closeDialog(); setMenuStatus(id, 'หมด', true); };
+}
+async function patchMenu(id, patch, msg) {
+    const { data, error } = await sb.from('menus').update(patch).eq('id', id).select('status, stock_left').single();
+    if (error) { VT.fail(msg, error); loadMenus(); return false; }
+    Object.assign(menus.find(x => x.id === id), data); // ฐานข้อมูลอาจเปลี่ยนสถานะให้ด้วย (เหลือ 0 = หมด)
+    paintMenus();
+    return true;
+}
+async function setStock(id, n) {
+    const m = menus.find(x => x.id === id), was = m.stock_left;
+    m.stock_left = n; paintMenus();
+    if (await patchMenu(id, { stock_left: n }, 'บันทึกจำนวนไม่สำเร็จ') && VT.drawerId() !== 'menus') VT.toast(n == null ? `เลิกนับ <b>${esc(m.item_th)}</b>` : n ? `<b>${esc(m.item_th)}</b> เหลือ ${n} จาน` : `<b>${esc(m.item_th)}</b> หมดแล้ว`, { undo: () => patchMenu(id, { stock_left: was }, 'เลิกทำไม่สำเร็จ') });
+}
+async function setMenuStatus(id, status, tell) {
+    const m = menus.find(x => x.id === id), was = m.status, n = m.stock_left;
+    m.status = status; paintMenus();
+    if (await patchMenu(id, { status }, 'เปลี่ยนสถานะไม่สำเร็จ') && tell) VT.toast(`<b>${esc(m.item_th)}</b> ${STATUS[status]}`, { undo: async () => { await patchMenu(id, { status: was }, 'เลิกทำไม่สำเร็จ'); if (n != null) await patchMenu(id, { stock_left: n }, 'เลิกทำไม่สำเร็จ'); } });
+}
+async function toggleOption(id) {
+    const o = optMap[id], was = o.status;
+    o.status = was === 'หมด' ? 'ปกติ' : 'หมด'; paintMenus();
+    const { error } = await sb.from('option_items').update({ status: o.status }).eq('id', id);
+    if (error) { o.status = was; paintMenus(); VT.fail('บันทึกไม่สำเร็จ', error); }
+}
+
+// ═══ เครื่องมือ ═══
+let wakeOn = false, wakeLock = null;
+try { wakeOn = localStorage.getItem('vetres_wake') === '1'; } catch (_) {}
+async function keepAwake() { try { if (wakeOn && navigator.wakeLock && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); else if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_) {} }
+document.addEventListener('visibilitychange', keepAwake); keepAwake();
+function toggleWake(b) { wakeOn = !wakeOn; b.setAttribute('aria-checked', wakeOn); try { localStorage.setItem('vetres_wake', wakeOn ? '1' : '0'); } catch (_) {} keepAwake(); }
+
+function openTools() {
+    const out = menus.filter(m => m.status === 'หมด').length;
+    const li = (i, t, fn, sub = '') => `<button type="button" class="nav" style="min-height:64px;border-bottom:1px solid var(--fline);border-radius:0" onclick="${fn}"><span class="t-dim">${ic(i, 22, 1.6)}</span><span class="grow">${t}</span><span class="sm mono t-dim">${sub}</span><span class="t-dim">${ic('right', 16, 2)}</span></button>`;
+    VT.drawer({ id: 'tools', title: 'เครื่องมือ', body: li('sliders', 'สถานะเมนูและจำนวน', 'openMenus()', out ? `${out} หมด` : '') + li('clock', 'ประวัติออเดอร์', 'openHistory()') + li('pie', 'ยอดขายวันนี้', 'openSales()') + li('link', 'ลิงก์', 'openLinks()')
+        + ('wakeLock' in navigator ? `<div class="between" style="padding:18px 0;border-bottom:1px solid var(--fline)"><span><span style="font-weight:500">จอเปิดค้างไว้</span><span class="sm t-dim" style="display:block">iPad จะไม่ล็อกจอเองระหว่างเปิดหน้านี้</span></span><button type="button" class="sw" role="switch" aria-label="จอเปิดค้างไว้" aria-checked="${wakeOn}" onclick="toggleWake(this)"></button></div>` : '') + VT.themeSeg() });
+}
+const reloadBtn = fn => `<button type="button" class="ib t-dim" aria-label="โหลดใหม่" onclick="${fn}">${ic('refresh', 18, 1.6)}</button>`;
+function openMenus() { VT.drawer({ id: 'menus', title: 'สถานะเมนู', back: 'openTools()', wide: true, tools: reloadBtn('loadMenus()'), body: menuList() }); }
+function openLinks() { VT.drawer({ id: 'links', title: 'ลิงก์', back: 'openTools()', body: ['discord', 'food'].map(k => `<button type="button" class="nav" style="min-height:64px;border-bottom:1px solid var(--fline);border-radius:0" onclick="VT.linkQr('${k}')"><span class="t-dim">${ic(VT.links[k].icon, 22, 1.6)}</span><span class="grow">${VT.links[k].title}</span><span class="t-dim">${ic('right', 16, 2)}</span></button>`).join('') }); }
+
+async function openSales() {
+    VT.drawer({ id: 'sales', title: 'ยอดขายวันนี้', back: 'openTools()', tools: reloadBtn('openSales()'), body: VT.loading });
+    const { data, error } = await VT.all(() => sb.from('order_items').select('id, quantity, total_price, takehome_surcharge, item_name_th').eq('kds_station', STATION).eq('status', 'served').gte('created_at', VT.dayStart()).order('id'));
+    if (VT.drawerId() !== 'sales') return;
+    if (error) { VT.drawerBody('<p class="t-err">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</p>'); return; }
+    const t = {}; let sum = 0, qty = 0;
+    data.forEach(i => { const v = (Number(i.total_price) || 0) - (i.takehome_surcharge ? BOX_FEE : 0); sum += v; qty += i.quantity || 0; const x = t[i.item_name_th] = t[i.item_name_th] || { q: 0, v: 0 }; x.q += i.quantity || 0; x.v += v; });
+    const top = Object.entries(t).sort((a, b) => b[1].q - a[1].q).slice(0, 10);
+    VT.drawerBody(`<div class="row" style="gap:12px;margin-bottom:22px"><div class="stat"><b>${VT.baht(sum)}</b><span class="sm t-dim">รายได้ (เสิร์ฟแล้ว)</span></div><div class="stat"><b>${qty}</b><span class="sm t-dim">จาน</span></div></div>
+        ${top.length ? `<span class="sm t-dim">ขายดีวันนี้</span>${top.map(([n, x], i) => `<div class="li" style="min-height:52px"><span class="mono ${i < 3 ? 't-stamp' : 't-dim'}" style="width:22px;font-weight:600">${i + 1}</span><span class="grow trunc">${esc(n)}</span><b class="mono">${x.q}</b><span class="mono sm t-dim" style="width:76px;text-align:right">${VT.baht(x.v)}</span></div>`).join('')}` : '<p class="t-dim" style="text-align:center;padding:30px 0">ยังไม่มีจานที่เสิร์ฟวันนี้</p>'}`);
+}
+async function openHistory() {
+    if (VT.drawerId() !== 'history') VT.drawer({ id: 'history', title: 'ประวัติออเดอร์', back: 'openTools()', tools: reloadBtn('openHistory()'), body: VT.loading });
+    const { data, error } = await sb.from('order_items').select('id, item_name_th, quantity, status, served_at, cancelled_at, option, orders!inner(table_id, order_type, th_code, staff_name, note)').eq('kds_station', STATION).in('status', ['served', 'cancel']).gte('created_at', VT.dayStart()).order('created_at', { ascending: false }).limit(60);
+    if (VT.drawerId() !== 'history') return;
+    if (error) { VT.drawerBody('<p class="t-err">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</p>'); return; }
+    const at = i => i.status === 'served' ? i.served_at : i.cancelled_at;
+    VT.drawerBody(data.sort((a, b) => new Date(at(b)) - new Date(at(a))).slice(0, 40).map(i => { const m = at(i) ? VT.mins(at(i)) : 0; return `<div class="li"><span class="tag mono" style="min-width:64px;text-align:center;color:var(--print)">${esc(describe(i.orders).title.replace('โต๊ะ ', ''))}</span><span class="grow"><span class="trunc" style="display:block">${esc(i.item_name_th)} <span class="t-dim">${esc(VT.opts(i.option).join(', '))}</span></span><span class="xs t-dim"><span class="t-${i.status === 'served' ? 'ok' : 'err'}">${i.status === 'served' ? 'เสิร์ฟ' : 'ยกเลิก'}</span> · ${VT.hm(at(i))} · ${m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.floor(m / 60)} ชม.ที่แล้ว`}</span></span><button type="button" class="btn" style="padding:0 12px" onclick="reopen('${i.id}', this)">${ic('undo', 16, 1.8)}ดึงกลับ</button></div>`; }).join('') || '<p class="t-dim" style="text-align:center;padding:30px 0">ยังไม่มีประวัติวันนี้</p>');
+}
+async function reopen(id, b) { b.disabled = true; await restore([id]); openHistory(); }
+
+// ═══ Realtime ═══
+let reloadT = 0; const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(loadOrders, 250); };
+sb.channel('kds_orders')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, () => { VT.sound.play('new'); reloadSoon(); })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, p => { if (!busy.has(p.new.id)) reloadSoon(); })
+    .subscribe(VT.net.status('kds_orders'));
+sb.channel('kds_meta')
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, reloadSoon)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sessions' }, reloadSoon)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'menus' }, p => { const m = menus.find(x => x.id === p.new.id); if (m) { m.status = p.new.status; m.stock_left = p.new.stock_left; paintMenus(); } })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'option_items' }, p => { if (optMap[p.new.id]) { optMap[p.new.id].status = p.new.status; paintMenus(); } })
+    .subscribe(VT.net.status('kds_meta'));
+VT.net.start(sb, () => { loadOrders(); loadMenus(); });
+
+$('board').className = 'none'; $('board').innerHTML = VT.loading;
+loadOrders(); loadMenus();
+sb.from('order_items').select('id', { count: 'exact', head: true }).eq('kds_station', STATION).eq('status', 'served').gte('created_at', VT.dayStart()).then(r => { servedToday += r.count || 0; });
+setInterval(render, 10000);
+</script>
 </body>
 </html>
