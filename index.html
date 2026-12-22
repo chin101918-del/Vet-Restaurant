@@ -607,7 +607,13 @@
         .help-card .paper { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0; padding: 48px 0 56px; }
         .help-note, .help-main { padding: 0 40px; }
         .help-note { border-right: 1px solid var(--key-line); border-color: rgba(43, 43, 48, .12); }
-        .help-note img { display: block; margin-bottom: 20px; }
+        .note-art { display: block; width: 100%; max-width: 320px; height: auto; margin-bottom: 20px; overflow: visible; }
+        /* เส้นร่างแบบสถาปนิก: ดินสอบนกระดาษ ขาวเมื่อพาดบนโลโก้ */
+        .note-art use { fill: none; stroke-width: .8; stroke-linecap: round; }
+        .note-art .pencil { stroke: #6E6C69; } .note-art .chalk { stroke: #fff; }
+        .note-art circle { fill: currentColor; stroke: none; } .note-art .pencil { color: #6E6C69; } .note-art .chalk { color: #fff; }
+        .note-art .soft { opacity: .4; stroke-width: .6; } .note-art .axis { opacity: .7; stroke-width: .6; }
+        .note-art text { font: 400 15px var(--sans); fill: #55534F; text-anchor: end; }
         .help-note p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--print); }
         .help-note b { font-weight: 600; }
         .help-title { margin: 0 0 16px; font-weight: 600; font-size: 24px; line-height: 1.3; color: var(--print); outline: none; }
@@ -775,7 +781,13 @@
         <div class="paper">
             <button type="button" class="help-close" data-help-close aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
             <div class="help-note">
-                <img src="/icons/favicon.svg" width="72" height="72" alt="โลโก้ Vet Restaurant">
+                <svg class="note-art" viewBox="10 8 280 162" role="img" aria-label="โลโก้ Vet Restaurant วงอุ้งเท้าแมว และวงหมวกเชฟที่อยู่กลางอุ้งเท้า">
+                    <defs><clipPath id="inTile"><rect x="10" y="30" width="132" height="132" rx="33.5"/></clipPath><g id="draft"><path d="M60.7 51.3L60.7 64.3M60.7 142.3L60.7 168.3M3.7 103.3L21.7 103.3M99.7 103.3L112.7 103.3" class="axis"/><path d="M102.1 117.8A43.5 43.5 0 1 1 20.3 88.0A43.5 43.5 0 1 1 102.3 117.1A43.5 43.5 0 0 1 100.6 121.3M64.9 86.8A26.4 26.4 0 1 1 46.9 136.4A26.4 26.4 0 1 1 64.5 86.6A26.4 26.4 0 0 1 67.1 87.7" class="soft"/><path d="M20.3 88.6A43 43 0 1 1 101.1 118.0A43 43 0 1 1 20.0 89.3A43 43 0 0 1 26.8 76.8M51.8 136.8A26 26 0 1 1 60.8 85.6A26 26 0 1 1 52.2 136.9A26 26 0 0 1 42.5 133.2M92.7 74.5L139.3 32.6M134.7 34H288M78.8 124.2L149.4 165.4M144.8 164H288"/><circle cx="92.7" cy="74.5" r="1.7"/><circle cx="78.8" cy="124.2" r="1.7"/></g></defs>
+                    <use href="#draft" class="pencil"/>
+                    <image href="/icons/favicon.svg" x="10" y="30" width="132" height="132"/>
+                    <use href="#draft" class="chalk" clip-path="url(#inTile)"/>
+                    <text x="288" y="26">อุ้งเท้าแมว</text><text x="288" y="156">หมวกเชฟ</text>
+                </svg>
                 <p>อุ้งเท้าแมว คือสัตวแพทย์<br>หมวกเชฟ คือร้านอาหาร<br>รวมกันเป็น <b>ร้านอาหารสัตวแพทย์</b></p>
             </div>
             <div class="help-main">
