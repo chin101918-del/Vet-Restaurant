@@ -10,8 +10,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="VETRES">
     <meta name="format-detection" content="telephone=no">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3CclipPath id='fc'%3E%3Crect width='512' height='512' rx='130'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='512' height='512' rx='130' fill='%23647BE9'/%3E%3Cg clip-path='url(%23fc)'%3E%3Cg transform='translate(209.5 322) rotate(5) scale(1.1) translate(-249.5 -169)'%3E%3Crect transform='translate(150.75 257.2) rotate(-74.7)' x='-150.75' y='-75.2' width='301.5' height='150.4' rx='9.6' fill='%23121212'/%3E%3Crect transform='translate(202.7 280.2) rotate(-58)' x='-150.7' y='-75.2' width='301.4' height='150.4' rx='9.6' fill='%23121212'/%3E%3Cellipse transform='translate(235 136)' rx='124' ry='124' fill='%23121212'/%3E%3Cellipse transform='translate(233.6 69.6)' rx='69.6' ry='69.6' fill='%23121212'/%3E%3Cellipse transform='translate(284.6 92.6)' rx='69.6' ry='69.6' fill='%23121212'/%3E%3Cellipse transform='translate(183.7 67.6) rotate(94.2)' rx='26.7' ry='20.6' fill='%23FFFFFF'/%3E%3Cellipse transform='translate(241.4 50.2) rotate(107.17)' rx='27.4' ry='21.2' fill='%23FFFFFF'/%3E%3Cellipse transform='translate(293.4 72.2) rotate(120.13)' rx='27.4' ry='21.2' fill='%23FFFFFF'/%3E%3Cellipse transform='translate(319.7 126.6) rotate(133.1)' rx='26.7' ry='20.6' fill='%23FFFFFF'/%3E%3Cellipse transform='translate(189 136)' rx='32' ry='32' fill='%23FFFFFF'/%3E%3Cellipse transform='translate(236.6 130.6)' rx='41.6' ry='41.6' fill='%23FFFFFF'/%3E%3Cellipse transform='translate(265 170)' rx='32' ry='32' fill='%23FFFFFF'/%3E%3Crect transform='translate(222.2 165) rotate(23.65)' x='-45.2' y='-30' width='90.4' height='60' rx='11.2' fill='%23FFFFFF'/%3E%3Crect transform='translate(200.4 213.6) rotate(23.65)' x='-48.4' y='-15.6' width='96.8' height='31.2' rx='9.6' fill='%23FFFFFF'/%3E%3Crect transform='translate(399.75 7.7) rotate(-29.9)' x='-30.75' y='-12.7' width='61.5' height='25.4' rx='12.7' fill='%23FFFFFF'/%3E%3Crect transform='translate(356 -29) rotate(-67.1)' x='-32' y='-12' width='64' height='24' rx='12' fill='%23FFFFFF'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
     <title>VETRES | เข้าสู่ระบบ</title>
+    <link rel="icon" href="/icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 
     <!-- Theme by time of day — runs before first paint so there is no flash.
          Day (06:00–17:59) = cream paper, night = dark navy.
@@ -325,7 +328,7 @@
             padding: 9cqw 9cqw 12cqw;
         }
         .num-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .px { display: block; flex: 0 0 auto; width: 48px; height: auto; fill: var(--print); }
+        .px { display: block; flex: 0 0 auto; width: 48px; height: auto; fill: none; stroke: var(--print); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
         #pinIcon { display: block; }
         .ticket .px { width: 44px; width: clamp(36px, 20cqw, 52px); }
         .order-no {
@@ -674,7 +677,7 @@
                 <div class="slot">
                     <button type="button" class="ticket" data-role="admin" data-no="01">
                         <span class="hang"><span class="paper">
-                            <span class="num-row"><span class="order-no" aria-hidden="true">01</span><svg class="px" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="1"/><rect x="5" y="3" width="6" height="1"/><rect x="5" y="4" width="6" height="1"/><rect x="6" y="5" width="4" height="1"/><rect x="3" y="7" width="4" height="1"/><rect x="9" y="7" width="4" height="1"/><rect x="2" y="8" width="4" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="10" y="8" width="4" height="1"/><rect x="1" y="9" width="5" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="10" y="9" width="5" height="1"/><rect x="1" y="10" width="4" height="1"/><rect x="6" y="10" width="4" height="1"/><rect x="11" y="10" width="4" height="1"/><rect x="1" y="11" width="4" height="1"/><rect x="6" y="11" width="4" height="1"/><rect x="11" y="11" width="4" height="1"/><rect x="1" y="12" width="5" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="10" y="12" width="5" height="1"/><rect x="1" y="13" width="6" height="1"/><rect x="9" y="13" width="6" height="1"/><rect x="1" y="14" width="14" height="1"/></svg></span>
+                            <span class="num-row"><span class="order-no" aria-hidden="true">01</span><svg class="px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z"/></svg></span>
                             <span class="perf" aria-hidden="true"></span>
                             <span class="role">ผู้จัดการ</span>
                         </span></span>
@@ -683,7 +686,7 @@
                 <div class="slot">
                     <button type="button" class="ticket" data-role="staff" data-no="02">
                         <span class="hang"><span class="paper">
-                            <span class="num-row"><span class="order-no" aria-hidden="true">02</span><svg class="px" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="2" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="1" y="2" width="9" height="1"/><rect x="13" y="2" width="2" height="1"/><rect x="1" y="3" width="9" height="1"/><rect x="12" y="3" width="3" height="1"/><rect x="1" y="4" width="2" height="1"/><rect x="8" y="4" width="2" height="1"/><rect x="11" y="4" width="3" height="1"/><rect x="1" y="5" width="9" height="1"/><rect x="11" y="5" width="2" height="1"/><rect x="1" y="6" width="2" height="1"/><rect x="7" y="6" width="3" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="1" y="7" width="9" height="1"/><rect x="1" y="8" width="2" height="1"/><rect x="8" y="8" width="2" height="1"/><rect x="1" y="9" width="9" height="1"/><rect x="1" y="10" width="2" height="1"/><rect x="6" y="10" width="4" height="1"/><rect x="1" y="11" width="9" height="1"/><rect x="1" y="12" width="9" height="1"/><rect x="1" y="13" width="9" height="1"/></svg></span>
+                            <span class="num-row"><span class="order-no" aria-hidden="true">02</span><svg class="px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.125 16.5a7.875 7.875 0 0 1 15.75 0M2.25 16.5h19.5M6 19.5h12M13.125 7.5a1.125 1.125 0 1 1-2.25 0 1.125 1.125 0 0 1 2.25 0Z"/></svg></span>
                             <span class="perf" aria-hidden="true"></span>
                             <span class="role">บริกร</span>
                         </span></span>
@@ -692,7 +695,7 @@
                 <div class="slot">
                     <button type="button" class="ticket" data-role="kds" data-no="03">
                         <span class="hang"><span class="paper">
-                            <span class="num-row"><span class="order-no" aria-hidden="true">03</span><svg class="px" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="1"/><rect x="2" y="2" width="3" height="1"/><rect x="6" y="2" width="4" height="1"/><rect x="11" y="2" width="3" height="1"/><rect x="1" y="3" width="14" height="1"/><rect x="0" y="4" width="16" height="1"/><rect x="0" y="5" width="16" height="1"/><rect x="1" y="6" width="14" height="1"/><rect x="2" y="7" width="12" height="1"/><rect x="3" y="8" width="10" height="1"/><rect x="3" y="9" width="10" height="1"/><rect x="3" y="11" width="10" height="1"/><rect x="3" y="12" width="10" height="1"/><rect x="3" y="13" width="10" height="1"/></svg></span>
+                            <span class="num-row"><span class="order-no" aria-hidden="true">03</span><svg class="px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5h15v6a3.75 3.75 0 0 1-3.75 3.75h-7.5A3.75 3.75 0 0 1 4.5 16.5v-6ZM2.25 10.5h19.5M8.25 7.5c0-1.5 1.5-1.5 1.5-3.25M13.5 7.5c0-1.5 1.5-1.5 1.5-3.25"/></svg></span>
                             <span class="perf" aria-hidden="true"></span>
                             <span class="role">ครัว</span>
                         </span></span>
@@ -701,7 +704,7 @@
                 <div class="slot">
                     <button type="button" class="ticket" data-role="dashboard" data-no="04">
                         <span class="hang"><span class="paper">
-                            <span class="num-row"><span class="order-no" aria-hidden="true">04</span><svg class="px" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="11" y="1" width="3" height="1"/><rect x="11" y="2" width="3" height="1"/><rect x="11" y="3" width="3" height="1"/><rect x="7" y="4" width="3" height="1"/><rect x="11" y="4" width="3" height="1"/><rect x="7" y="5" width="3" height="1"/><rect x="11" y="5" width="3" height="1"/><rect x="7" y="6" width="3" height="1"/><rect x="11" y="6" width="3" height="1"/><rect x="3" y="7" width="3" height="1"/><rect x="7" y="7" width="3" height="1"/><rect x="11" y="7" width="3" height="1"/><rect x="3" y="8" width="3" height="1"/><rect x="7" y="8" width="3" height="1"/><rect x="11" y="8" width="3" height="1"/><rect x="3" y="9" width="3" height="1"/><rect x="7" y="9" width="3" height="1"/><rect x="11" y="9" width="3" height="1"/><rect x="3" y="10" width="3" height="1"/><rect x="7" y="10" width="3" height="1"/><rect x="11" y="10" width="3" height="1"/><rect x="3" y="11" width="3" height="1"/><rect x="7" y="11" width="3" height="1"/><rect x="11" y="11" width="3" height="1"/><rect x="1" y="13" width="14" height="1"/><rect x="1" y="14" width="14" height="1"/></svg></span>
+                            <span class="num-row"><span class="order-no" aria-hidden="true">04</span><svg class="px" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"/></svg></span>
                             <span class="perf" aria-hidden="true"></span>
                             <span class="role">สถิติร้าน</span>
                         </span></span>
@@ -719,7 +722,7 @@
                     <div class="rail" aria-hidden="true"></div>
                     <div class="hang">
                         <div class="paper">
-                            <span class="num-row"><span class="order-no" id="pinNo" aria-hidden="true">01</span><span id="pinIcon"><svg class="px" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="1"/><rect x="5" y="3" width="6" height="1"/><rect x="5" y="4" width="6" height="1"/><rect x="6" y="5" width="4" height="1"/><rect x="3" y="7" width="4" height="1"/><rect x="9" y="7" width="4" height="1"/><rect x="2" y="8" width="4" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="10" y="8" width="4" height="1"/><rect x="1" y="9" width="5" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="10" y="9" width="5" height="1"/><rect x="1" y="10" width="4" height="1"/><rect x="6" y="10" width="4" height="1"/><rect x="11" y="10" width="4" height="1"/><rect x="1" y="11" width="4" height="1"/><rect x="6" y="11" width="4" height="1"/><rect x="11" y="11" width="4" height="1"/><rect x="1" y="12" width="5" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="10" y="12" width="5" height="1"/><rect x="1" y="13" width="6" height="1"/><rect x="9" y="13" width="6" height="1"/><rect x="1" y="14" width="14" height="1"/></svg></span></span>
+                            <span class="num-row"><span class="order-no" id="pinNo" aria-hidden="true">01</span><span id="pinIcon"><svg class="px" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z"/></svg></span></span>
                             <span class="perf" aria-hidden="true"></span>
                             <h2 class="pin-role" id="pinRole" tabindex="-1">ผู้จัดการ</h2>
                             <span class="perf" aria-hidden="true"></span>
@@ -757,7 +760,7 @@
                 <div class="rail" aria-hidden="true"></div>
                 <div class="hang">
                     <div class="paper">
-                        <span class="num-row"><span class="order-no" aria-hidden="true">03</span><svg class="px" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="1"/><rect x="2" y="2" width="3" height="1"/><rect x="6" y="2" width="4" height="1"/><rect x="11" y="2" width="3" height="1"/><rect x="1" y="3" width="14" height="1"/><rect x="0" y="4" width="16" height="1"/><rect x="0" y="5" width="16" height="1"/><rect x="1" y="6" width="14" height="1"/><rect x="2" y="7" width="12" height="1"/><rect x="3" y="8" width="10" height="1"/><rect x="3" y="9" width="10" height="1"/><rect x="3" y="11" width="10" height="1"/><rect x="3" y="12" width="10" height="1"/><rect x="3" y="13" width="10" height="1"/></svg></span>
+                        <span class="num-row"><span class="order-no" aria-hidden="true">03</span><svg class="px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5h15v6a3.75 3.75 0 0 1-3.75 3.75h-7.5A3.75 3.75 0 0 1 4.5 16.5v-6ZM2.25 10.5h19.5M8.25 7.5c0-1.5 1.5-1.5 1.5-3.25M13.5 7.5c0-1.5 1.5-1.5 1.5-3.25"/></svg></span>
                         <span class="perf" aria-hidden="true"></span>
                         <h2 class="floor-title" id="floorTitle" tabindex="-1">เลือกซุ้ม</h2>
                         <span class="scroll-hint" aria-hidden="true">← เลื่อนดูผังได้ →</span>

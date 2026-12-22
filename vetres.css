@@ -115,3 +115,5 @@ textarea.fld { min-height: 88px; resize: vertical; }
 .spin { animation: vtSpin .9s linear infinite; } @keyframes vtSpin { to { transform: rotate(360deg); } }
 @media (max-width: 640px) { .dhead { padding-left: 18px; } .dbody, .dfoot { padding-left: 18px; padding-right: 18px; } }
 @media (prefers-reduced-motion: reduce) { .vt *, .vt *::before, .vt *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } #vtToast i { display: none; } }
+/* แพ้อาหาร: ต้องเห็นก่อนอย่างอื่นบนใบงาน */
+.vt .chip.allergy { display: inline-flex; align-items: center; gap: 5px; background: var(--err); color: var(--onstamp); font-weight: 600; }

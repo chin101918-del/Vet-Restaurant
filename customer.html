@@ -8,6 +8,10 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
   <title>Vet Restaurant</title>
+    <link rel="icon" href="/icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   
   <link href="./dist/output.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -253,6 +257,9 @@
     #ticketOverlay { position: fixed; inset: 0; z-index: 9998; overflow: hidden; background: #EA580C; }
     .vx-tk { position: absolute; left: 50%; top: 200px; width: 270px; margin-left: -135px; }
     .vx-paper { box-sizing: border-box; padding: 26px 24px 30px; background: #FFFDF8; color: #33353F; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom/16px 8px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom/16px 8px repeat-x; }
+    #bs-desc p { margin: 0 0 6px; }
+    #bs-desc .vx-drow { display: flex; gap: 12px; margin: 0; padding: 8px 0; border-top: 1px solid #F0F1F3; } #bs-desc .vx-drow b { flex: 0 0 96px; font-weight: 700; color: #374151; } #bs-desc .vx-drow span { flex: 1; min-width: 0; }
+    #bs-desc .vx-dwarn { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; margin: 4px 0 8px; border-radius: 12px; background: #FEF2F2; color: #B91C1C; font-weight: 600; } #bs-desc .vx-dwarn svg { flex: 0 0 auto; margin-top: 2px; }
     @keyframes vx-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
     .vx-print { animation: vx-print .42s steps(10); }
     .vx-dash { margin: 12px 0; border-top: 2px dashed #D9D4CA; }
@@ -302,15 +309,15 @@
     <div id="waitTableNumber" class="w-32 h-32 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mb-7 text-4xl font-bold animate-pulse"></div>
     <h1 class="text-2xl font-bold text-gray-800 mb-1" data-t="wait_title"></h1>
     <p class="text-gray-600 text-base mb-8 leading-relaxed" data-t="wait_sub"></p>
-    <button type="button" onclick="checkTableStatusManual()" id="btnRefreshStatus" class="vx-btn" style="width:auto;padding:0 28px;border-radius:27px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg><span data-t="wait_check"></span></button>
+    <button type="button" onclick="checkTableStatusManual()" id="btnRefreshStatus" class="vx-btn" style="width:auto;padding:0 28px;border-radius:27px"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg><span data-t="wait_check"></span></button>
 </div>
 
 <div id="connErrorScreen" class="fixed inset-0 z-[9999] flex-col items-center justify-center bg-[#FDFBF7] text-center px-8" style="display:none" role="alert">
     <div class="vx-langs" role="group" data-t-aria="language"><button type="button" data-lang="th" onclick="event.stopPropagation(); setLang('th')">ไทย</button><button type="button" data-lang="en" onclick="event.stopPropagation(); setLang('en')">English</button><button type="button" data-lang="cn" onclick="event.stopPropagation(); setLang('cn')">中文</button></div>
-    <span class="text-orange-600 mb-4"><svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg></span>
+    <span class="text-orange-600 mb-4"><svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg></span>
     <h1 class="text-2xl font-bold text-gray-800 mb-1" data-t="conn_title"></h1>
     <p class="text-gray-600 text-base mb-8 leading-relaxed" data-t="conn_sub"></p>
-    <button type="button" id="connRetryBtn" class="vx-btn" style="width:auto;padding:0 28px;border-radius:27px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg><span data-t="retry"></span></button>
+    <button type="button" id="connRetryBtn" class="vx-btn" style="width:auto;padding:0 28px;border-radius:27px"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg><span data-t="retry"></span></button>
 </div>
 
 <div class="relative w-full bg-gray-200 z-30">
@@ -339,28 +346,28 @@
         <div class="flex items-center gap-2 px-4 py-3 bg-white">
             <div class="flex-grow relative">
                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                    <svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-5 h-5"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
                 </span>
                 <input id="searchInput" type="text" data-t-ph="search_placeholder" data-t-aria="search_placeholder" autocomplete="off" class="w-full h-11 bg-gray-100 text-gray-800 pl-11 pr-12 py-2.5 rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-base placeholder-gray-500">
-                <button type="button" id="searchClear" onclick="clearSearch()" data-t-aria="search_clear" class="vx-hide absolute right-0 top-0 w-11 h-11 flex items-center justify-center text-gray-500"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
+                <button type="button" id="searchClear" onclick="clearSearch()" data-t-aria="search_clear" class="vx-hide absolute right-0 top-0 w-11 h-11 flex items-center justify-center text-gray-500"><svg stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
             </div>
 
             <div class="relative" id="historyBtnWrap">
                 <button type="button" onclick="openHistorySheet()" data-t-aria="orders_title" class="w-11 h-11 flex items-center justify-center rounded-full bg-gray-50 text-gray-600 hover:bg-orange-50 hover:text-orange-600 transition-colors relative">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                    <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-6 h-6"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
                     <span id="history-badge" class="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white hidden"></span>
                 </button>
             </div>
 
             <div class="relative">
                 <button type="button" id="langToggleBtn" data-t-aria="language" class="w-11 h-11 flex items-center justify-center rounded-full bg-gray-50 text-gray-600 hover:bg-orange-50 hover:text-orange-600 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="m10.5 21 5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 0 1 6-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 0 1-3.827-5.802" /></svg>
+                    <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="size-6 w-6 h-6"><path d="m10.5 21 5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 0 1 6-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 0 1-3.827-5.802" /></svg>
                 </button>
                 <div id="langDropdown" class="absolute right-0 top-full mt-2 w-40 bg-white rounded-xl shadow-xl border border-gray-100 hidden z-50">
                   <div class="flex flex-col p-1" id="langSwitcher">
-                    <button data-lang="th" type="button" class="lang-btn w-full text-left px-4 py-3 text-base hover:bg-orange-50 hover:text-orange-600 rounded-lg font-medium text-gray-600 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c1.657 0 3-4.03 3-9s-1.343-9-3-9-3 4.03-3 9 1.343 9 3 9Zm-9-9h18" /></svg>ไทย</button>
-                    <button data-lang="en" type="button" class="lang-btn w-full text-left px-4 py-3 text-base hover:bg-orange-50 hover:text-orange-600 rounded-lg font-medium text-gray-600 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c1.657 0 3-4.03 3-9s-1.343-9-3-9-3 4.03-3 9 1.343 9 3 9Zm-9-9h18" /></svg>English</button>
-                    <button data-lang="cn" type="button" class="lang-btn w-full text-left px-4 py-3 text-base hover:bg-orange-50 hover:text-orange-600 rounded-lg font-medium text-gray-600 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c1.657 0 3-4.03 3-9s-1.343-9-3-9-3 4.03-3 9 1.343 9 3 9Zm-9-9h18" /></svg>中文</button>
+                    <button data-lang="th" type="button" class="lang-btn w-full text-left px-4 py-3 text-base hover:bg-orange-50 hover:text-orange-600 rounded-lg font-medium text-gray-600 flex items-center gap-2"><svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c1.657 0 3-4.03 3-9s-1.343-9-3-9-3 4.03-3 9 1.343 9 3 9Zm-9-9h18" /></svg>ไทย</button>
+                    <button data-lang="en" type="button" class="lang-btn w-full text-left px-4 py-3 text-base hover:bg-orange-50 hover:text-orange-600 rounded-lg font-medium text-gray-600 flex items-center gap-2"><svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c1.657 0 3-4.03 3-9s-1.343-9-3-9-3 4.03-3 9 1.343 9 3 9Zm-9-9h18" /></svg>English</button>
+                    <button data-lang="cn" type="button" class="lang-btn w-full text-left px-4 py-3 text-base hover:bg-orange-50 hover:text-orange-600 rounded-lg font-medium text-gray-600 flex items-center gap-2"><svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c1.657 0 3-4.03 3-9s-1.343-9-3-9-3 4.03-3 9 1.343 9 3 9Zm-9-9h18" /></svg>中文</button>
                   </div>
                 </div>
             </div>
@@ -377,9 +384,9 @@
 <div class="w-full pointer-events-none" style="height:190px"></div>
 
 <button type="button" id="orderStrip" class="vx-hide" onclick="openHistorySheet()">
-    <span class="vx-ico"><span id="stripCook" class="vx-sim" style="display:block"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M3 11h14a7 7 0 0 1-14 0ZM17 12l5-2M7 7.5c0-1.5 1-1.5 1-3M12 7.5c0-1.5 1-1.5 1-3"/></svg></span><span id="stripDone" class="vx-hide"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg></span></span>
+    <span class="vx-ico"><span id="stripCook" class="vx-sim" style="display:block"><svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M3 11h14a7 7 0 0 1-14 0ZM17 12l5-2M7 7.5c0-1.5 1-1.5 1-3M12 7.5c0-1.5 1-1.5 1-3"/></svg></span><span id="stripDone" class="vx-hide"><svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg></span></span>
     <span style="flex:1 1 auto;min-width:0"><span id="stripText" class="vx-txt" role="status"></span><span id="stripSegs" class="vx-segs" aria-hidden="true"></span></span>
-    <span class="text-gray-500"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg></span>
+    <span class="text-gray-500"><svg stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg></span>
 </button>
 
 <div id="smart-cart-bar" role="button" tabindex="0" onkeydown="if(event.key==='Enter'){openCartSheet()}" onclick="openCartSheet()" class="fixed bottom-6 left-4 right-4 z-40 transform translate-y-[200%] transition-transform duration-500 cubic-bezier(0.2, 0.8, 0.2, 1)">
@@ -387,9 +394,7 @@
         <div id="bar-shockwave" class="absolute left-8 top-1/2 -translate-y-1/2 -ml-2 w-12 h-12 bg-orange-500/50 rounded-full blur-md pointer-events-none opacity-0 transition-none"></div>
         <div class="flex items-center gap-3 relative z-10">
             <div id="cart-icon-target" class="relative w-12 h-12 bg-white/5 rounded-full flex items-center justify-center border border-white/10 shadow-inner transition-transform duration-300">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 text-orange-500" id="cart-svg">
-                    <path fill-rule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 004.25 22.5h15.5a1.875 1.875 0 001.865-2.071l-1.263-12a1.875 1.875 0 00-1.865-1.679H16.5V6a4.5 4.5 0 10-9 0zM12 3a3 3 0 00-3 3v.75h6V6a3 3 0 00-3-3zm-3 8.25a3 3 0 106 0v-.75a.75.75 0 011.5 0v.75a4.5 4.5 0 11-9 0v-.75a.75.75 0 011.5 0v.75z" clip-rule="evenodd" />
-                </svg>
+                <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-6 h-6 text-orange-500" id="cart-svg"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg>
             </div>
             <div class="flex items-baseline gap-1.5 pl-1">
                 <span id="cart-total-qty" class="text-orange-500 font-bold text-xl leading-none">0</span>
@@ -399,7 +404,7 @@
         <div class="relative z-10 flex items-center gap-4">
             <span id="cart-total-price" class="text-white font-bold text-xl tracking-tight transition-all duration-200">฿0</span>
             <div class="text-gray-400 group-hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /></svg>
+                <svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-5 h-5"><path d="M4.5 15.75l7.5-7.5 7.5 7.5" /></svg>
             </div>
         </div>
     </div>
@@ -416,7 +421,7 @@
             <div class="px-6 pb-6 pt-1 flex justify-between items-center relative z-10">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md border border-white/10 flex items-center justify-center shadow-inner text-white">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path fill-rule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 0 0 4.25 22.5h15.5a1.875 1.875 0 0 0 1.865-2.071l-1.263-12a1.875 1.875 0 0 0-1.865-1.679H16.5V6a4.5 4.5 0 1 0-9 0ZM12 3a3 3 0 0 0-3 3v.75h6V6a3 3 0 0 0-3-3Zm-3 8.25a3 3 0 1 0 6 0v-.75a.75.75 0 0 1 1.5 0v.75a4.5 4.5 0 1 1-9 0v-.75a.75.75 0 0 1 1.5 0v.75Z" clip-rule="evenodd" /></svg>
+                        <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-6 h-6"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg>
                     </div>
                     <div>
                         <h2 id="cart-header-title" data-t="cart_header" class="text-2xl font-bold text-white leading-none tracking-tight">ตะกร้าของฉัน</h2>
@@ -424,7 +429,7 @@
                     </div>
                 </div>
                 <button type="button" onclick="closeCartSheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white transition-all active:scale-95 border border-white/10">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+                    <svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-5 h-5"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                 </button>
             </div>
         </div>
@@ -439,7 +444,7 @@
         <div class="bg-white border-b border-gray-200 px-5 pt-4 pb-4 rounded-t-[2.5rem] flex-shrink-0">
             <div class="flex justify-between items-center">
                 <h2 class="text-xl font-bold text-gray-800"><span data-t="orders_title"></span> <span id="historyWho"></span></h2>
-                <button type="button" onclick="closeHistorySheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
+                <button type="button" onclick="closeHistorySheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
             </div>
             <div id="historyProgress" class="mt-2 vx-hide">
                 <div class="flex justify-between text-base font-semibold"><span id="historyCooking" class="text-orange-700"></span><span id="historyServed" class="text-green-800"></span></div>
@@ -472,21 +477,21 @@
 <div id="takehomePaymentModal" class="fixed inset-0 z-[80] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeTakehomePaymentModal()">
     <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden">
         <button type="button" onclick="closeTakehomePaymentModal()" aria-label="ปิด" class="absolute top-3 right-3 w-11 h-11 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800 active:scale-95 transition-all flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+            <svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-5 h-5"><path d="M6 18 18 6M6 6l12 12" /></svg>
         </button>
         <div class="p-6 pt-8 text-center">
             <h3 class="text-xl font-bold text-gray-800 mb-2">เลือกวิธีชำระเงิน</h3>
             <div class="grid grid-cols-2 gap-3 mt-5" role="group" aria-label="วิธีชำระเงิน">
                 <button type="button" id="takehomePayCash" onclick="selectTakehomePaymentMethod('cash')" class="h-32 rounded-2xl border-2 border-gray-200 text-gray-700 font-bold transition-all active:scale-[0.98] flex flex-col items-center justify-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
+                    <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-8 h-8">
+                        <path d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
                     </svg>
                     <span class="text-lg">เงินสด</span>
                 </button>
                 <button type="button" id="takehomePayTransfer" onclick="selectTakehomePaymentMethod('transfer')" class="h-32 rounded-2xl border-2 border-gray-200 text-gray-700 font-bold transition-all active:scale-[0.98] flex flex-col items-center justify-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75ZM6.75 16.5h.75v.75h-.75v-.75ZM16.5 6.75h.75v.75h-.75v-.75ZM13.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75ZM16.5 16.5h.75v.75h-.75v-.75Z" />
+                    <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-8 h-8">
+                        <path d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z" />
+                        <path d="M6.75 6.75h.75v.75h-.75v-.75ZM6.75 16.5h.75v.75h-.75v-.75ZM16.5 6.75h.75v.75h-.75v-.75ZM13.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75ZM16.5 16.5h.75v.75h-.75v-.75Z" />
                     </svg>
                     <span class="text-lg">เงินโอน</span>
                 </button>
@@ -502,7 +507,7 @@
     <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onclick="closeBottomSheet()"></div>
     <div id="bottomSheetContent" class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl transform translate-y-full transition-transform duration-300 max-h-[92dvh] max-w-2xl mx-auto flex flex-col overflow-hidden">
         <button type="button" onclick="closeBottomSheet()" data-t-aria="close" class="absolute top-3 right-3 z-50 bg-white w-11 h-11 flex items-center justify-center rounded-full shadow-md active:scale-90 transition-transform hover:bg-white text-gray-800 border border-gray-100">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            <svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
 
         <div id="bs-scroll-container" class="overflow-y-auto flex-1 pb-4 no-scrollbar relative"> 
@@ -511,10 +516,10 @@
             </div>
             <div class="px-5 pt-5">
                 <h3 id="bs-title" class="text-2xl font-bold text-gray-900 mb-1"></h3>
-                <p id="bs-desc" class="text-gray-600 text-base mb-2 leading-relaxed" style="white-space:pre-line"></p>
+                <div id="bs-desc" class="text-gray-600 text-base mb-2 leading-relaxed"></div>
                 <div id="bs-price-display"></div>
                 <div id="bs-left" class="vx-hide font-bold text-red-700 text-base mt-1" role="status"></div>
-                <div id="bs-had" class="vx-hadline vx-hide"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg><span></span></div>
+                <div id="bs-had" class="vx-hadline vx-hide"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg><span></span></div>
                 <div class="h-5"></div>
             </div>
             <div class="h-2 bg-gray-100 mb-5"></div>
@@ -526,11 +531,11 @@
                 <label for="bs-takehome" id="bs-takehome-label" class="relative flex items-center gap-3 rounded-xl border-2 border-gray-200 p-3.5 cursor-pointer select-none transition-all hover:border-orange-300">
                     <input type="checkbox" id="bs-takehome" class="sr-only" onchange="updateTakehomeToggleUI();validateFormAndCalcPrice()">
                     <div id="bs-takehome-icon" class="w-9 h-9 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center shrink-0 transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 0 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" /></svg>
+                        <svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-4 h-4" aria-hidden="true"><path d="M15.75 10.5V6a3.75 3.75 0 0 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" /></svg>
                     </div>
                     <span class="flex-1 font-medium text-gray-700 text-base" data-t="takehome_box"></span><span class="font-bold text-orange-600 text-base">+฿5</span>
                     <div id="bs-takehome-check" class="w-5 h-5 rounded-md border-2 border-gray-300 bg-white flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-4 h-4 text-white opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                        <svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M4.5 12.75l6 6 9-13.5"/></svg>
                     </div>
                 </label>
             </div>
@@ -544,11 +549,11 @@
             <div class="flex justify-center items-center mb-4">
                 <div class="flex items-center bg-gray-100 rounded-full px-2 py-1">
                     <button type="button" id="bs-minus" data-t-aria="less" class="w-11 h-11 flex items-center justify-center bg-white rounded-full text-gray-600 shadow-sm active:scale-90 transition-transform">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" /></svg>
+                        <svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M20 12H4" /></svg>
                     </button>
                     <span id="bs-qty" class="text-xl font-bold text-gray-800 w-12 text-center select-none">1</span>
                     <button type="button" id="bs-plus" data-t-aria="more" class="w-11 h-11 flex items-center justify-center bg-white rounded-full text-orange-600 shadow-sm active:scale-90 transition-transform">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                        <svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 4v16m8-8H4" /></svg>
                     </button>
                 </div>
             </div>
@@ -597,7 +602,7 @@
 
 <div id="sendErrorModal" class="vx-hide fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-5" role="alertdialog" aria-modal="true" data-t-aria="err_title">
     <div class="bg-white rounded-3xl w-full max-w-sm px-6 pt-7 pb-4 text-center">
-        <span class="inline-flex text-red-700"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg></span>
+        <span class="inline-flex text-red-700"><svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg></span>
         <h2 class="text-2xl font-bold mt-2 mb-1" data-t="err_title"></h2>
         <p class="text-base text-gray-600 mb-5" data-t="err_sub"></p>
         <button type="button" class="vx-btn" onclick="processSubmission()" data-t="send_again"></button>
@@ -608,13 +613,13 @@
 <div id="randomSheet" class="vx-hide" role="dialog" aria-modal="true" data-t-aria="rnd_title">
     <button type="button" class="vx-back" tabindex="-1" data-t-aria="close" onclick="closeRandomSheet()"></button>
     <div class="vx-sheet">
-        <div class="flex justify-between items-center"><h2 class="text-xl font-bold" data-t="rnd_title"></h2><button type="button" onclick="closeRandomSheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button></div>
+        <div class="flex justify-between items-center"><h2 class="text-xl font-bold" data-t="rnd_title"></h2><button type="button" onclick="closeRandomSheet()" data-t-aria="close" class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M6 18 18 6M6 6l12 12"/></svg></button></div>
         <div id="rndCar" class="vx-car" onscroll="if(!_rndRolling)paintCarousel()"></div>
         <h3 id="rndName" class="text-2xl font-bold mt-4" aria-live="polite"></h3>
         <div id="rndPrice" class="text-xl font-bold text-orange-600"></div>
         <p id="rndSub" class="text-base text-gray-600 mt-0.5 mb-4"></p>
         <button type="button" id="rndTake" class="vx-btn" onclick="takeRandom()" data-t="rnd_take"></button>
-        <button type="button" class="vx-btn soft" onclick="spinRandom()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg><span data-t="rnd_again"></span></button>
+        <button type="button" class="vx-btn soft" onclick="spinRandom()"><svg stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg><span data-t="rnd_again"></span></button>
     </div>
 </div>
 
@@ -1051,9 +1056,9 @@ function setupStaffModal() {
     document.getElementById('staffModalTitle').textContent = config.title;
 
     const ICONS = {
-        server: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2.89 122.88 122.88" fill="currentColor" class="w-7 h-7"><path fill-rule="evenodd" clip-rule="evenodd" d="M36.82,107.86L35.65,78.4l13.25-0.53c5.66,0.78,11.39,3.61,17.15,6.92l10.29-0.41c4.67,0.1,7.3,4.72,2.89,8 c-3.5,2.79-8.27,2.83-13.17,2.58c-3.37-0.03-3.34,4.5,0.17,4.37c1.22,0.05,2.54-0.29,3.69-0.34c6.09-0.25,11.06-1.61,13.94-6.55 l1.4-3.66l15.01-8.2c7.56-2.83,12.65,4.3,7.23,10.1c-10.77,8.51-21.2,16.27-32.62,22.09c-8.24,5.47-16.7,5.64-25.34,1.01 L36.82,107.86L36.82,107.86z M29.74,62.97h91.9c0.68,0,1.24,0.57,1.24,1.24v5.41c0,0.67-0.56,1.24-1.24,1.24h-91.9 c-0.68,0-1.24-0.56-1.24-1.24v-5.41C28.5,63.53,29.06,62.97,29.74,62.97L29.74,62.97z M79.26,11.23 c25.16,2.01,46.35,23.16,43.22,48.06l-93.57,0C25.82,34.23,47.09,13.05,72.43,11.2V7.14l-4,0c-0.7,0-1.28-0.58-1.28-1.28V1.28 c0-0.7,0.57-1.28,1.28-1.28h14.72c0.7,0,1.28,0.58,1.28,1.28v4.58c0,0.7-0.58,1.28-1.28,1.28h-3.89L79.26,11.23L79.26,11.23 L79.26,11.23z M0,77.39l31.55-1.66l1.4,35.25L1.4,112.63L0,77.39L0,77.39z"/></svg>',
-        takehome: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>',
-        staff: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>'
+        server: '<svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-7 h-7"><path d="M4.125 16.5a7.875 7.875 0 0 1 15.75 0M2.25 16.5h19.5M6 19.5h12M13.125 7.5a1.125 1.125 0 1 1-2.25 0 1.125 1.125 0 0 1 2.25 0Z"/></svg>',
+        takehome: '<svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-7 h-7"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>',
+        staff: '<svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-7 h-7"><path d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>'
     };
     const iconEl = document.getElementById('staffModalIcon');
     if (iconEl) iconEl.innerHTML = ICONS[config.icon] || '';
@@ -1645,7 +1650,7 @@ function renderCategoryNavbar() {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'vx-chip';
-    chip.innerHTML = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg><span>${esc(t('rnd_chip'))}</span>`;
+    chip.innerHTML = `<svg stroke-width="1.94" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg><span>${esc(t('rnd_chip'))}</span>`;
     chip.onclick = openRandomSheet;
     navContainer.appendChild(chip);
 
@@ -1792,13 +1797,11 @@ function getBadgeHTML(status) {
         const textColor = is15m ? 'text-yellow-700' : 'text-red-600';
         
         const labelText = t(cleanStatus);
-        const PATH_CLOCK = 'M1 8a7 7 0 1 1 14 0A7 7 0 0 1 1 8Zm7.75-4.25a.75.75 0 0 0-1.5 0V8c0 .414.336.75.75.75h3.25a.75.75 0 0 0 0-1.5h-2.5v-3.5Z';
+        const PATH_CLOCK = 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z';
         
         return `
             <div class="absolute top-0 left-0 w-full z-10 py-2 flex items-center justify-center gap-1.5 backdrop-blur-md border-b shadow-sm ${bgClass}">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-4 h-4 ${textColor}">
-                    <path fill-rule="evenodd" d="${PATH_CLOCK}" clip-rule="evenodd" />
-                </svg>
+                <svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-4 h-4 ${textColor}"><path d="${PATH_CLOCK}"/></svg>
                 <span class="text-xs font-bold leading-none pt-[1px] ${textColor}">
                     ${labelText}
                 </span>
@@ -1809,9 +1812,9 @@ function getBadgeHTML(status) {
     // ==========================================
     // 2. กรณีป้ายมุมซ้ายบนปกติ (ขายดี / ต้องลอง / ใหม่ / แนะนำ)
     // ==========================================
-    const PATH_FIRE  = 'M8.074.945A4.993 4.993 0 0 0 6 5v.032c.004.6.114 1.176.311 1.709.16.428-.204.91-.61.7a5.023 5.023 0 0 1-1.868-1.677c-.202-.304-.648-.363-.848-.058a6 6 0 1 0 8.017-1.901l-.004-.007a4.98 4.98 0 0 1-2.18-2.574c-.116-.31-.477-.472-.744-.28Zm.78 6.178a3.001 3.001 0 1 1-3.473 4.341c-.205-.365.215-.694.62-.59a4.008 4.008 0 0 0 1.873.03c.288-.065.413-.386.321-.666A3.997 3.997 0 0 1 8 8.999c0-.585.126-1.14.351-1.641a.42.42 0 0 1 .503-.235Z';
-    const PATH_THUMB = 'M2.09 15a1 1 0 0 0 1-1V8a1 1 0 1 0-2 0v6a1 1 0 0 0 1 1ZM5.765 13H4.09V8c.663 0 1.218-.466 1.556-1.037a4.02 4.02 0 0 1 1.358-1.377c.478-.292.907-.706.989-1.26V4.32a9.03 9.03 0 0 0 0-2.642c-.028-.194.048-.394.224-.479A2 2 0 0 1 11.09 3c0 .812-.08 1.605-.235 2.371a.521.521 0 0 0 .502.629h1.733c1.104 0 2.01.898 1.901 1.997a19.831 19.831 0 0 1-1.081 4.788c-.27.747-.998 1.215-1.793 1.215H9.414c-.215 0-.428-.035-.632-.103l-2.384-.794A2.002 2.002 0 0 0 5.765 13Z';
-    const PATH_NEW   = 'M5 4a.75.75 0 0 1 .738.616l.252 1.388A1.25 1.25 0 0 0 6.996 7.01l1.388.252a.75.75 0 0 1 0 1.476l-1.388.252A1.25 1.25 0 0 0 5.99 9.996l-.252 1.388a.75.75 0 0 1-1.476 0L4.01 9.996A1.25 1.25 0 0 0 3.004 8.99l-1.388-.252a.75.75 0 0 1 0-1.476l1.388-.252A1.25 1.25 0 0 0 4.01 6.004l.252-1.388A.75.75 0 0 1 5 4ZM12 1a.75.75 0 0 1 .721.544l.195.682c.118.415.443.74.858.858l.682.195a.75.75 0 0 1 0 1.442l-.682.195a1.25 1.25 0 0 0-.858.858l-.195.682a.75.75 0 0 1-1.442 0l-.195-.682a1.25 1.25 0 0 0-.858-.858l-.682-.195a.75.75 0 0 1 0-1.442l.682-.195a1.25 1.25 0 0 0 .858-.858l.195-.682A.75.75 0 0 1 12 1ZM10 11a.75.75 0 0 1 .728.568.968.968 0 0 0 .704.704.75.75 0 0 1 0 1.456.968.968 0 0 0-.704.704.75.75 0 0 1-1.456 0 .968.968 0 0 0-.704-.704.75.75 0 0 1 0-1.456.968.968 0 0 0 .704-.704A.75.75 0 0 1 10 11Z';
+    const PATH_FIRE = 'M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48ZM12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z';
+    const PATH_THUMB = 'M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z';
+    const PATH_NEW = 'M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z';
 
     let style = { bg: 'from-gray-700 to-gray-900', path: PATH_NEW, text: 'text-white' };
     let labelKey = ''; 
@@ -1837,9 +1840,7 @@ function getBadgeHTML(status) {
     return `
         <div class="absolute top-0 left-0 z-10 pt-2.5 pb-1.5 pl-3 pr-4 rounded-tl-[1.5rem] rounded-br-[1.2rem] shadow-lg flex items-center gap-1.5 border-b border-r border-white/20 backdrop-blur-sm bg-gradient-to-br ${style.bg}">
             <div class="drop-shadow-md">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-3.5 h-3.5 ${style.text}">
-                    <path fill-rule="evenodd" d="${style.path}" clip-rule="evenodd" />
-                </svg>
+                <svg stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-4 h-4 ${style.text}"><path d="${style.path}"/></svg>
             </div>
             <span class="text-xs font-bold leading-none drop-shadow-sm pb-[1px] ${style.text} whitespace-nowrap">
                 ${finalLabel}
@@ -1889,7 +1890,7 @@ function renderMenu() {
         box.innerHTML = `<svg viewBox="0 0 160 112" width="176" height="123" aria-hidden="true"><ellipse cx="80" cy="59" rx="46" ry="46" fill="#D5D9DF"/><ellipse cx="80" cy="55" rx="46" ry="46" fill="#FFFFFF"/><circle cx="80" cy="55" r="31" fill="#F3F4F6" stroke="#E1E4E9" stroke-width="2"/><path d="M58 48a23 23 0 0 1 15-15" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/><path d="M11 20v15a7 7 0 0 0 14 0V20M18 20v72" fill="none" stroke="#9CA3AF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="142" cy="31" rx="8" ry="12" fill="#9CA3AF"/><path d="M142 42v50" fill="none" stroke="#9CA3AF" stroke-width="4" stroke-linecap="round"/></svg><h2 class="text-xl font-bold mt-5">${esc(t('no_result'))} “${esc(rawTerm)}”</h2>
             <p class="text-base text-gray-600 mt-1 mb-6">${esc(t('no_result_sub'))}</p>
             <button type="button" class="vx-btn" style="width:auto;padding:0 28px;border-radius:27px">${esc(t('show_all'))}</button>
-            <button type="button" class="vx-btn soft" style="width:auto;background:transparent"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>${esc(t('rnd_chip'))}</button>`;
+            <button type="button" class="vx-btn soft" style="width:auto;background:transparent"><svg stroke-width="1.94" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M5.5 3.5h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>${esc(t('rnd_chip'))}</button>`;
         const btns = box.querySelectorAll('button');
         btns[0].onclick = clearSearch;
         btns[1].onclick = () => { clearSearch(); openRandomSheet(); };
@@ -1913,7 +1914,7 @@ function createMenuItemCard(item, categoryName) {
     else if (orderable) badges += getBadgeHTML(status);
     if (hasDiscount) badges += `<div class="absolute top-2 right-2 bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-md shadow-sm z-10">-${Math.round((originalPrice - sellingPrice) / originalPrice * 100)}%</div>`;
     if (orderable && item.stockLeft !== null && item.stockLeft <= 10) badges += `<span class="vx-left">${esc(tn('left', item.stockLeft))}</span>`;
-    if (had && orderable && !locked) badges += `<span class="vx-had"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>${esc(t('had_short'))} ${had}</span>`;
+    if (had && orderable && !locked) badges += `<span class="vx-had"><svg stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>${esc(t('had_short'))} ${had}</span>`;
 
     const price = hasDiscount
         ? `<div class="flex items-baseline gap-1.5"><span class="text-base font-bold text-red-600">${money(sellingPrice)}</span><span class="text-sm text-gray-500 line-through">${money(originalPrice)}</span></div>`
@@ -1924,9 +1925,9 @@ function createMenuItemCard(item, categoryName) {
         const bad = status === 'ไม่พร้อม';
         action = `<div class="absolute inset-0 flex items-center justify-center z-20 bg-black/60"><span class="text-white font-bold px-6 py-2.5 rounded-full text-sm tracking-wide shadow-2xl ${bad ? 'bg-red-600/70' : 'bg-gray-800/70'} backdrop-blur-md border border-white/30">${esc(t(bad ? 'unavailable' : 'sold_out'))}</span></div>`;
     } else if (locked) {
-        action = `<div class="absolute inset-0 flex items-center justify-center z-20 bg-black/40"><div class="bg-zinc-900/90 text-white px-3 py-2 rounded-2xl border border-white/20 flex flex-col items-center shadow-2xl text-center text-sm font-bold leading-tight"><span class="text-orange-400 mb-1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg></span>${esc(t('starter_lock'))}</div></div>`;
+        action = `<div class="absolute inset-0 flex items-center justify-center z-20 bg-black/40"><div class="bg-zinc-900/90 text-white px-3 py-2 rounded-2xl border border-white/20 flex flex-col items-center shadow-2xl text-center text-sm font-bold leading-tight"><span class="text-orange-400 mb-1"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg></span>${esc(t('starter_lock'))}</div></div>`;
     } else {
-        action = `<span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-orange-600 text-white shadow-lg flex items-center justify-center z-20" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M12 4.5v15m7.5-7.5h-15"/></svg></span>`;
+        action = `<span class="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-orange-600 text-white shadow-lg flex items-center justify-center z-20" aria-hidden="true"><svg stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M12 4.5v15m7.5-7.5h-15"/></svg></span>`;
     }
 
     card.innerHTML = `
@@ -1970,6 +1971,15 @@ function openBottomSheet(item, station) {
     }, 100); 
 }
 
+// คำอธิบายเมนู: ขึ้นบรรทัดใหม่ = ย่อหน้าใหม่, "หัวข้อ: รายละเอียด" = แถวมีหัวข้อ, ขึ้นต้นด้วย ! = คำเตือน
+function descHTML(text) {
+    return String(text).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        if (l[0] === '!') return `<p class="vx-dwarn"><svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><span>${esc(l.slice(1).trim())}</span></p>`;
+        const m = l.match(/^([^:：]{1,22})[:：]\s*(.+)$/);
+        return m ? `<p class="vx-drow"><b>${esc(m[1])}</b><span>${esc(m[2])}</span></p>` : `<p>${esc(l)}</p>`;
+    }).join('');
+}
+
 function renderOptionsHTML(item) {
     const container = document.getElementById('bs-radio-container');
     container.innerHTML = '';
@@ -1985,7 +1995,7 @@ function renderOptionsHTML(item) {
                     <input type="${multi ? 'checkbox' : 'radio'}" name="g_${gIdx}" value="${esc(choice.id)}" data-price="${price}" data-ref="${esc(choice.id)}" class="peer sr-only" onchange="validateFormAndCalcPrice()" ${out ? 'disabled' : ''}>
                     <div class="flex items-center gap-3">
                         <div class="js-icon-circle w-6 h-6 flex-shrink-0 rounded-${multi ? 'md' : 'full'} border-2 border-gray-300 flex items-center justify-center transition-colors ${out ? 'bg-gray-200' : 'bg-white'}">
-                            <svg class="js-icon-svg w-3.5 h-3.5 text-white opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4.5 12.75l6 6 9-13.5"/></svg>
+                            <svg stroke-width="2.91" stroke-linecap="round" stroke-linejoin="round" class="js-icon-svg w-3.5 h-3.5 text-white opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path d="M4.5 12.75l6 6 9-13.5"/></svg>
                         </div>
                         <span class="font-medium ${out ? 'line-through text-gray-500' : 'text-gray-700'}">${esc(choice['name_' + currentLang] || choice.name_th)}</span>
                     </div>
@@ -2042,7 +2052,7 @@ function openProductModal(item, mode = 'ADD', index = null) {
     img.onerror = () => { img.onerror = null; img.src = placeholderImage; };
     img.src = item.imageURL || placeholderImage;
     document.getElementById('bs-title').textContent = nameOf(item.item);
-    document.getElementById('bs-desc').textContent = (item.description && (item.description[currentLang] || item.description.th)) || '';
+    document.getElementById('bs-desc').innerHTML = descHTML((item.description && (item.description[currentLang] || item.description.th)) || '');
 
     const had = canTrackOrders() ? hadCount[item.item.th] || 0 : 0, waiting = waitCount[item.item.th] || 0;
     const hadEl = document.getElementById('bs-had');
@@ -2209,7 +2219,7 @@ function renderCart() {
             <button type="button" class="js-edit flex-grow flex text-left min-w-0 active:opacity-70 transition-opacity" data-index="${i}" aria-label="${esc(t('edit'))} ${name}">
                 <img src="${esc(m.imageURL || placeholderImage)}" loading="lazy" decoding="async" alt="" class="flex-shrink-0 mr-3 w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm">
                 <span class="min-w-0">
-                    <span class="font-bold text-gray-800 text-base leading-snug">${name} <span class="inline-block align-middle text-orange-600"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg></span></span>
+                    <span class="font-bold text-gray-800 text-base leading-snug">${name} <span class="inline-block align-middle text-orange-600"><svg stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg></span></span>
                     ${opts ? `<span class="block text-sm text-gray-600 mt-0.5">${opts}</span>` : ''}
                     ${c.note ? `<span class="block text-sm text-orange-700 mt-0.5" style="overflow-wrap:anywhere">“${esc(c.note)}”</span>` : ''}
                     ${c.isTakehome && !isTakehomeMode() ? `<span class="inline-block mt-1 text-sm font-semibold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md">${esc(t('takehome_box'))} +฿${BOX_FEE}</span>` : ''}
@@ -2219,14 +2229,14 @@ function renderCart() {
             <div class="flex flex-col items-end gap-2 flex-shrink-0">
                 <span class="font-bold text-gray-900 text-base">${money(unitPrice(c) * c.quantity)}</span>
                 <div class="flex items-center bg-white rounded-full border border-gray-200">
-                    <button type="button" class="js-minus ${btnCls} ${c.quantity > 1 ? 'text-gray-600' : 'text-red-600'}" data-index="${i}" aria-label="${esc(t('less'))} ${name}">${c.quantity > 1 ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M19.5 12h-15"/></svg>` : `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>`}</button>
+                    <button type="button" class="js-minus ${btnCls} ${c.quantity > 1 ? 'text-gray-600' : 'text-red-600'}" data-index="${i}" aria-label="${esc(t('less'))} ${name}">${c.quantity > 1 ? `<svg stroke-width="2.27" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M19.5 12h-15"/></svg>` : `<svg stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>`}</button>
                     <span class="w-6 text-center font-bold text-gray-800 text-base select-none">${c.quantity}</span>
-                    <button type="button" class="js-plus ${btnCls} ${c.quantity >= 20 ? 'text-gray-300' : 'text-orange-600'}" data-index="${i}" ${c.quantity >= 20 ? 'disabled' : ''} aria-label="${esc(t('more'))} ${name}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M12 4.5v15m7.5-7.5h-15"/></svg></button>
+                    <button type="button" class="js-plus ${btnCls} ${c.quantity >= 20 ? 'text-gray-300' : 'text-orange-600'}" data-index="${i}" ${c.quantity >= 20 ? 'disabled' : ''} aria-label="${esc(t('more'))} ${name}"><svg stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M12 4.5v15m7.5-7.5h-15"/></svg></button>
                 </div>
             </div>
         </div>`;
     }
-    container.innerHTML = html || `<div class="flex flex-col items-center justify-center h-64 text-center text-gray-500"><svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg><p class="text-lg font-medium mt-4">${esc(t('cart_empty_state'))}</p></div>`;
+    container.innerHTML = html || `<div class="flex flex-col items-center justify-center h-64 text-center text-gray-500"><svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg><p class="text-lg font-medium mt-4">${esc(t('cart_empty_state'))}</p></div>`;
     footer.style.display = cart.length ? 'block' : 'none';
 
     if (cart.length) {
@@ -2240,7 +2250,7 @@ function renderCart() {
             <div class="flex justify-between items-end mb-4 pt-2 mt-2 border-t border-dashed border-gray-300"><span class="text-gray-700 font-medium text-lg">${esc(t('total_net'))}</span><span class="text-3xl font-bold text-orange-600 leading-none">${money(sum.net)}</span></div>
             ${qty > 20 ? `<div class="vx-warn" role="alert">${esc(t('max_items'))}</div>`
               : needStarter ? `<div class="vx-warn" role="alert" style="margin-bottom:8px">${esc(t('starter_warn'))}</div><button type="button" id="addStarterBtn" class="vx-btn">${esc(t('starter_add'))}</button>`
-              : `<button type="button" id="submitBtn" class="vx-btn" ${isSubmittingOrder ? 'disabled' : ''}>${isSubmittingOrder ? '' : `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`}<span>${esc(t(isSubmittingOrder ? 'submitting' : 'confirm_order_btn'))}</span></button>`}`;
+              : `<button type="button" id="submitBtn" class="vx-btn" ${isSubmittingOrder ? 'disabled' : ''}>${isSubmittingOrder ? '' : `<svg stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`}<span>${esc(t(isSubmittingOrder ? 'submitting' : 'confirm_order_btn'))}</span></button>`}`;
         footer.querySelectorAll('.js-rec').forEach(b => { b.onclick = () => jumpToCategory(recs[b.dataset.i].targetId); });
         const submit = document.getElementById('submitBtn'); if (submit) submit.onclick = submitOrder;
         const addStarter = document.getElementById('addStarterBtn'); if (addStarter) addStarter.onclick = () => { closeCartSheet(); setTimeout(openStarter, 300); };
@@ -2879,13 +2889,13 @@ function renderHistory() {
                 const status = g.cancelled ? t('cancelled') : done ? t('served') : g.served ? `${t('served')} ${g.served}/${g.q}` : t('cooking');
                 let action = '';
                 if (can) { const line = lineFromRow(g.row, m), inCart = line ? cart.filter(c => c.cartKey === line.cartKey).reduce((s, c) => s + c.quantity, 0) : 0; rowsForAgain.push(g.row);
-                    action = `<button type="button" class="vx-again ${inCart ? 'is-in' : ''}" data-i="${rowsForAgain.length - 1}" aria-label="${esc(t('order_again'))} ${esc(nameOf(m.item))}">${inCart ? `${esc(t('in_cart'))} ${inCart}` : `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>${esc(t('order_again'))}`}</button>`; }
+                    action = `<button type="button" class="vx-again ${inCart ? 'is-in' : ''}" data-i="${rowsForAgain.length - 1}" aria-label="${esc(t('order_again'))} ${esc(nameOf(m.item))}">${inCart ? `${esc(t('in_cart'))} ${inCart}` : `<svg stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>${esc(t('order_again'))}`}</button>`; }
                 else if (!g.cancelled && m) action = `<span class="text-sm text-gray-500 flex-shrink-0">${esc(t('sold_out'))}</span>`;
                 return `<div class="flex items-center gap-2.5 py-2.5 border-t border-gray-200"><div class="flex-1 min-w-0">
                     <div class="font-semibold text-base ${g.cancelled ? 'line-through text-gray-500' : ''}">${g.q}× ${esc(m ? nameOf(m.item) : g.row.item_name_th)}</div>
                     ${opt ? `<div class="text-sm text-gray-600">${esc(opt)}</div>` : ''}
                     ${g.row.note ? `<div class="text-sm text-orange-700" style="overflow-wrap:anywhere">“${esc(g.row.note)}”</div>` : ''}
-                    <div class="flex items-center gap-1.5 text-sm font-semibold mt-0.5 ${color}">${g.cancelled ? '' : done ? `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>` : `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M3 11h14a7 7 0 0 1-14 0ZM17 12l5-2M7 7.5c0-1.5 1-1.5 1-3M12 7.5c0-1.5 1-1.5 1-3"/></svg>`}${esc(status)}</div>
+                    <div class="flex items-center gap-1.5 text-sm font-semibold mt-0.5 ${color}">${g.cancelled ? '' : done ? `<svg stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>` : `<svg stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M3 11h14a7 7 0 0 1-14 0ZM17 12l5-2M7 7.5c0-1.5 1-1.5 1-3M12 7.5c0-1.5 1-1.5 1-3"/></svg>`}${esc(status)}</div>
                 </div>${action}</div>`;
             }).join('')}
         </section>`;
@@ -2982,7 +2992,7 @@ function showToast(message, type = 'success') {
     let el = document.getElementById('vxToast');
     if (!el) { el = document.createElement('div'); el.id = 'vxToast'; document.body.appendChild(el); el.onclick = () => el.remove(); }
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    el.innerHTML = `<span style="color:${type === 'error' ? '#FCA5A5' : '#86EFAC'}">${type === 'error' ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>` : `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`}</span><span>${esc(message)}</span>`;
+    el.innerHTML = `<span style="color:${type === 'error' ? '#FCA5A5' : '#86EFAC'}">${type === 'error' ? `<svg stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>` : `<svg stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`}</span><span>${esc(message)}</span>`;
     clearTimeout(_toastTimer);
     _toastTimer = setTimeout(() => el.remove(), type === 'error' ? 4500 : 2500);
 }
@@ -3051,7 +3061,7 @@ function showLoader(isLoading) {
     loader.id = 'loader';
     loader.setAttribute('role', 'status');
     loader.style.cssText = 'position:fixed;inset:0;background:rgba(253,251,247,.94);z-index:9997;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;font-size:1.05rem;font-weight:500;color:#374151';
-    loader.innerHTML = `<span class="vx-sim" style="color:#EA580C"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><path d="M3 11h14a7 7 0 0 1-14 0ZM17 12l5-2M7 7.5c0-1.5 1-1.5 1-3M12 7.5c0-1.5 1-1.5 1-3"/></svg></span><p></p>`;
+    loader.innerHTML = `<span class="vx-sim" style="color:#EA580C"><svg stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" aria-hidden="true" class="flex-shrink-0"><path d="M3 11h14a7 7 0 0 1-14 0ZM17 12l5-2M7 7.5c0-1.5 1-1.5 1-3M12 7.5c0-1.5 1-1.5 1-3"/></svg></span><p></p>`;
     loader.querySelector('p').textContent = t('loading');
     document.body.appendChild(loader);
 }
@@ -3070,9 +3080,7 @@ function handleDiscountDisplay() {
     const el = document.getElementById('discount-display');
     if (!el) return;
     
-    const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
-      <path fill-rule="evenodd" d="M11.99 2.243a4.49 4.49 0 0 0-3.398 1.55 4.49 4.49 0 0 0-3.497 1.306 4.491 4.491 0 0 0-1.307 3.498 4.491 4.491 0 0 0-1.548 3.397c0 1.357.6 2.573 1.548 3.397a4.491 4.491 0 0 0 1.307 3.498 4.49 4.49 0 0 0 3.498 1.307 4.49 4.49 0 0 0 3.397 1.549 4.49 4.49 0 0 0 3.397-1.549 4.49 4.49 0 0 0 3.497-1.307 4.491 4.491 0 0 0 1.306-3.497 4.491 4.491 0 0 0 1.55-3.398c0-1.357-.601-2.573-1.549-3.397a4.491 4.491 0 0 0-1.307-3.498 4.49 4.49 0 0 0-3.498-1.307 4.49 4.49 0 0 0-3.396-1.549Zm3.53 7.28a.75.75 0 0 0-1.06-1.06l-6 6a.75.75 0 1 0 1.06 1.06l6-6Zm-5.78-.905a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25Zm4.5 4.5a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25Z" clip-rule="evenodd" />
-    </svg>`;
+    const icon = `<svg stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" class="w-5 h-5"><path d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0c1.1.128 1.907 1.077 1.907 2.185ZM9.75 9h.008v.008H9.75V9Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 4.5h.008v.008h-.008V13.5Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>`;
 
     if (typeof DISCOUNT_PERCENT !== 'undefined' && DISCOUNT_PERCENT > 0) {
         const txt = (typeof DISCOUNT_DISPLAY !== 'undefined') ? DISCOUNT_DISPLAY : '';

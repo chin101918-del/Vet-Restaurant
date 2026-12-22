@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>VETRES | ครัว</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237C8FE3'/%3E%3Cstop offset='100%25' stop-color='%236B7FD7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='5.3' fill='url(%23g)'/%3E%3Cpath fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.048 8.287 8.287 0 0 0 9 9.6a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z'/%3E%3Cpath fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.546 5.974 5.974 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z'/%3E%3C/svg%3E">
+    <link rel="icon" href="/icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="./vetres.css" rel="stylesheet">
@@ -59,17 +62,20 @@
         #cheerCard { position: fixed; left: 160px; bottom: 60px; z-index: 45; padding: 14px 20px; border-radius: 12px; background: var(--paper); color: var(--print); box-shadow: 0 12px 30px var(--shadow); font: 600 18px var(--sans); }
 
         /* เหล็กเสียบบิล: จานสุดท้ายเสร็จ บิลบินไปเสียบ */
-        #spike { position: fixed; right: 0; bottom: 0; z-index: 46; width: 300px; height: 340px; pointer-events: none; animation: spkRise 3s ease-out both; }
-        #spike .rod { position: absolute; left: 148px; bottom: 34px; width: 4px; height: 210px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, #8b8f9c, #d5d8e0 45%, #7b7f8c); }
-        #spike .rod.tip { z-index: 5; height: 60px; bottom: 184px; clip-path: polygon(50% 0, 100% 14%, 100% 100%, 0 100%, 0 14%); }
-        #spike .base { position: absolute; left: 100px; bottom: 20px; width: 100px; height: 16px; border-radius: 8px; background: var(--ink); }
-        #spike .bill { position: absolute; left: 75px; bottom: 96px; width: 150px; padding: 10px 12px 18px; font: 600 15px/1.3 var(--sans); transform: rotate(var(--r)); }
-        #spike .bill.new { z-index: 4; animation: spkFly 3s both; }
-        #spike .cnt { position: absolute; right: 16px; top: 0; padding: 6px 14px; border-radius: 12px; background: var(--paper); border: 1.5px solid var(--stamp); color: var(--print); font: 400 14px var(--sans); white-space: nowrap; }
-        #spike .cnt b { font: 600 20px var(--mono); color: var(--stamp); }
-        @keyframes spkRise { 0% { transform: translateY(340px); } 12%, 84% { transform: none; } 100% { transform: translateY(340px); } }
-        @keyframes spkFly { 0%, 6% { transform: translate(var(--fx), var(--fy)) rotate(0) scale(1.9); } 36% { transform: translate(0, -130px) rotate(var(--r)); } 47% { transform: rotate(var(--r)); } 50% { transform: translate(0, -5px) rotate(var(--r)); } 53%, 100% { transform: rotate(var(--r)); } }
-        @media (max-width: 640px) { header { padding-left: 6px; padding-right: 12px; } main { padding-inline: 12px; } #cheerCard { left: 130px; right: 12px; } }
+        /* บิลเสียบเหล็ก: ใบงานใบเดิมลอยไปเสียบ ตามแบบใน Claude Design */
+        #spike { position: fixed; right: 48px; bottom: 0; z-index: 46; width: 260px; height: 320px; pointer-events: none; }
+        #spike .stand svg { position: absolute; inset: 0; display: block; fill: var(--muted); } #spike .half { clip-path: inset(0 0 170px 0); }
+        #spike .stand { position: absolute; inset: 0; animation: spkRise 3.6s ease-out both; }
+        #spike .rod svg { animation: spkTip 3.6s both; clip-path: inset(0 0 170px 0); }
+        #spike .bill { position: absolute; transform: rotate(var(--r)) scale(var(--k)); animation: spkOld 3.6s ease-out both; } #spike .bill.new { animation: spkFly 3.6s both; } #spike .bill .tk { margin: 0; opacity: 1 !important; } #spike .bill * { animation: none !important; }
+        #spike .cnt { position: absolute; left: 50%; bottom: 292px; z-index: 5; translate: -50% 0; padding: 10px 20px; border-radius: 14px; background: var(--paper); border: 1.5px solid var(--stamp); box-shadow: 0 12px 30px var(--shadow); color: var(--print); font: 400 16px/1.4 var(--sans); text-align: center; white-space: nowrap; animation: spkNote 3.6s ease-out both; }
+        #spike .cnt b { font: 600 24px/1.2 var(--mono); color: var(--stamp); } #spike .cnt strong { display: block; font: 600 22px/1.4 var(--sans); color: var(--stamp); }
+        @keyframes spkRise { 0% { transform: translateY(340px); } 12% { transform: none; } 84% { transform: none; animation-timing-function: cubic-bezier(.5,0,.9,.5); } 100% { transform: translateY(340px); } }
+        @keyframes spkOld { 0% { transform: translate(0,328px) rotate(var(--r)) scale(var(--k)); } 12%, 42% { transform: translate(0,-12px) rotate(var(--r)) scale(var(--k)); } 47% { transform: rotate(var(--r)) scale(var(--k)); } 84% { transform: rotate(var(--r)) scale(var(--k)); animation-timing-function: cubic-bezier(.5,0,.9,.5); } 100% { transform: translate(0,340px) rotate(var(--r)) scale(var(--k)); } }
+        @keyframes spkTip { 0%, 40% { clip-path: inset(0 0 280px 0); animation-timing-function: linear; } 47%, 100% { clip-path: inset(0 0 170px 0); } }
+        @keyframes spkFly { 0%, 6% { transform: translate(var(--fx), var(--fy)) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.4,0,.2,1); } 36% { transform: translate(0,-126px) rotate(var(--r)) scale(var(--k)); } 40% { transform: translate(0,-110px) rotate(var(--r)) scale(var(--k)); animation-timing-function: linear; } 47% { transform: translate(0,0) rotate(var(--r)) scale(var(--k)); } 50% { transform: translate(0,-5px) rotate(var(--r)) scale(var(--k)); } 53%, 84% { transform: translate(0,0) rotate(var(--r)) scale(var(--k)); animation-timing-function: cubic-bezier(.5,0,.9,.5); } 100% { transform: translate(0,340px) rotate(var(--r)) scale(var(--k)); } }
+        @keyframes spkNote { 0%, 47% { opacity: 0; transform: scale(.7); } 53% { opacity: 1; transform: scale(1.05); } 56%, 86% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateY(16px); } }
+        @media (max-width: 640px) { #spike { right: 8px; } }
         @media (prefers-reduced-motion: reduce) { #spike, #cheer { display: none; } }
     </style>
 </head>
@@ -150,7 +156,7 @@ function render(fresh = []) {
     if (gesture) return;
     const board = $('board'), total = dishes(orders);
     $('activeCount').textContent = total;
-    $('filterBtn').innerHTML = `${KINDS[kind]}${ic('down', 14, 2)}`;
+    $('filterBtn').innerHTML = `${KINDS[kind]}${ic('down', 14)}`;
     $('filterBtn').classList.toggle('on', kind !== 'all');
     let list = orders.filter(o => kind === 'all' || (kind === 'takehome' ? o.type === 'takehome' : o.type === kind));
     if (!oldestFirst) list = [...list].reverse();
@@ -185,7 +191,7 @@ function row(r) {
         <button type="button" class="del" tabindex="-1" aria-hidden="true" onclick="cancelRow(this)">${ic('trash', 22)}ยกเลิก</button>
         <div class="in"><button type="button" class="hold" aria-haspopup="menu">${esc(r.name)}${r.qty > 1 ? ` <span class="mono t-stamp">×${r.qty}</span>` : ''}
             ${r.option || r.box ? `<span style="display:block;margin-top:1px">${VT.chips(r.option)}${r.box ? '<span class="box">ใส่กล่อง</span>' : ''}</span>` : ''}${r.note ? `<span class="note">※ ${esc(r.note)}</span>` : ''}</button>
-            ${done ? '<span class="stamp">เสร็จ</span>' : `<button type="button" class="serve" aria-label="เสร็จ ${esc(r.name)}" onclick="serve(this)">${ic('check', 26, 2.2)}</button>`}</div></div>`;
+            ${done ? '<span class="stamp">เสร็จ</span>' : `<button type="button" class="serve" aria-label="เสร็จ ${esc(r.name)}" onclick="serve(this)">${ic('check', 26)}</button>`}</div></div>`;
 }
 const findRow = k => { for (const o of orders) { const r = o.rows.find(r => r.k === k); if (r) return { o, r }; } return null; };
 const rowOf = el => findRow(el.closest('.it').dataset.k);
@@ -205,12 +211,12 @@ async function serve(btn) {
     stamped.set(r.k, setTimeout(() => {
         const el = document.querySelector(`[data-tk="${o.id}"]`);
         const last = o.rows.every(x => stamped.has(x.k));
-        if (last && el) { billsDone++; spike(o, el.getBoundingClientRect()); }
+        if (last && el) { billsDone++; spike(el); }
         dropRow(o.id, r.k);
     }, 750));
     render();
     const q = setStatus(r.ids, 'served');
-    VT.toast(`${ic('check', 18, 2).replace('class="ic"', 'class="ic" style="display:inline-block;vertical-align:-3px;margin-right:8px"')}<b>${esc(r.name)}</b> เสร็จ · ${esc(o.title)}`, { undo: async () => {
+    VT.toast(`${ic('check', 18).replace('class="ic"', 'class="ic" style="display:inline-block;vertical-align:-3px;margin-right:8px"')}<b>${esc(r.name)}</b> เสร็จ · ${esc(o.title)}`, { undo: async () => {
         undone = true;
         clearTimeout(stamped.get(r.k)); stamped.delete(r.k);
         await q; await restore(r.ids);
@@ -280,7 +286,7 @@ function quickMenu(it) {
     const f = findRow(it.dataset.k); if (!f) return;
     const m = menus.find(x => x.id === f.r.menuId) || menus.find(x => x.item_th === f.r.name), on = s => m && m.status === s;
     if (navigator.vibrate) navigator.vibrate(10);
-    const b = (i, c, label, act, checked) => `<button type="button" role="menuitem" class="nav t-${c}" style="min-height:52px" data-a="${act}">${ic(i, 20, 1.8)}<span class="grow" style="color:var(--print)">${label}</span>${checked ? ic('check', 18, 2.4) : ''}</button>`;
+    const b = (i, c, label, act, checked) => `<button type="button" role="menuitem" class="nav t-${c}" style="min-height:52px" data-a="${act}">${ic(i, 20)}<span class="grow" style="color:var(--print)">${label}</span>${checked ? ic('check', 18) : ''}</button>`;
     const p = VT.pop(it.querySelector('.hold'), `<div style="padding:8px 12px 6px;font-weight:600">${esc(f.r.name)}</div>
         ${m ? b('hash', 'stamp', m.stock_left != null ? `เหลือ ${m.stock_left} จาน` : 'ใส่จำนวนที่เหลือ', 'stock') + b('x', 'err', 'หมด', 'out', on('หมด')) + b('clock', 'warn', 'รอนาน 15 นาที', 'slow', on('15m')) : ''}
         ${b('brush', 'stamp', 'ไฮไลต์', 'mark', highlight === f.r.name)}${b('trash', 'err', 'ยกเลิกรายการนี้', 'cancel')}`, { label: f.r.name });
@@ -310,17 +316,21 @@ function openFilter(btn) {
 }
 
 // ── บิลเสร็จ / ฉลองยอด ──
-let spikeT = 0; const pile = [];
-function spike(o, box) {
+let spikeT = 0, spikeN = 0; const pile = [];
+const ROD = '<path d="M130 40 L132.6 56 V298 H127.4 V56 Z"/>', rodSvg = (x, c = '') => `<svg viewBox="0 0 260 320" width="260" height="320" class="${c}">${x}</svg>`;
+function spike(el) { // ใบงานใบจริงย่อตัวลอยไปเสียบทับ 3 ใบก่อนหน้า
     if (VT.still()) return;
     clearTimeout(spikeT);
     const old = $('spike'); if (old) old.remove();
-    pile.push({ t: o.title, r: [4, -5, 6, -8][pile.length % 4] }); if (pile.length > 4) pile.shift();
-    const el = document.createElement('div'); el.id = 'spike'; el.setAttribute('aria-hidden', 'true');
-    const fx = box.left + box.width / 2 - (innerWidth - 150), fy = box.top + box.height / 2 - (innerHeight - 140);
-    el.innerHTML = `<div class="base"></div><div class="rod"></div>${pile.map((b, i) => { const last = i === pile.length - 1; return `<div class="bill paper ${last ? 'new' : ''}" style="--r:${b.r}deg;--fx:${fx}px;--fy:${fy}px;bottom:${96 - (pile.length - 1 - i) * 12}px;z-index:${last ? 4 : 1}">${esc(b.t)}</div>`; }).join('')}<div class="rod tip"></div><div class="cnt">${billsDone === 1 ? 'บิลแรกของวัน!' : `ทำไปแล้ว <b>${billsDone}</b> บิล`}</div>`;
-    document.body.append(el);
-    spikeT = setTimeout(() => el.remove(), 3050);
+    const b = el.getBoundingClientRect(), copy = el.cloneNode(true);
+    copy.removeAttribute('data-tk'); copy.removeAttribute('style'); copy.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    const mode = $('board').className === 'none' ? '' : $('board').className;
+    pile.push({ html: `<div class="${mode}">${copy.outerHTML}</div>`, w: b.width, h: b.height, k: Math.min(190 / b.width, 230 / b.height), r: [4, -5, 6, -8][spikeN++ % 4] }); if (pile.length > 4) pile.shift();
+    const gap = innerWidth <= 640 ? 8 : 48, box = document.createElement('div');
+    box.id = 'spike'; box.setAttribute('aria-hidden', 'true'); box.inert = true;
+    box.innerHTML = `<div class="stand" style="z-index:0">${rodSvg(ROD + '<rect x="116" y="290" width="28" height="14" rx="3"/><rect x="55" y="302" width="150" height="18" rx="5"/>')}</div>${pile.map((p, i) => { const d = pile.length - 1 - i; return `<div class="bill ${d ? '' : 'new'}" style="left:${130 - p.w / 2}px;top:${150 + 12 * d - p.h / 2}px;width:${p.w}px;z-index:${d ? 1 : 3};--r:${p.r}deg;--k:${p.k};--fx:${b.left + b.width / 2 - innerWidth + gap + 130}px;--fy:${b.top + b.height / 2 - innerHeight + 170}px">${p.html}</div>`; }).join('')}<div class="stand" style="z-index:2">${rodSvg(ROD, 'half')}</div><div class="stand rod" style="z-index:4">${rodSvg(ROD)}</div><div class="cnt">${billsDone === 1 ? '<strong>ปิดบิลแรกของวัน!</strong>' : ''}ทำไปแล้ว <b>${billsDone}</b> บิล</div>`;
+    document.body.append(box);
+    spikeT = setTimeout(() => box.remove(), 3650);
 }
 function cheer(n) {
     const a = document.createElement('div'), c = document.createElement('div');
@@ -356,7 +366,7 @@ function menuList() {
             ${m.image_url ? `<img class="thumb" src="${esc(m.image_url)}" alt="" loading="lazy">` : '<span class="thumb"></span>'}
             <span class="grow" style="font-weight:500;min-width:104px">${esc(m.item_th)}</span>
             ${n == null ? `<button type="button" class="btn" style="min-height:44px;padding:0 12px" onclick="stockDialog('${m.id}')">ใส่จำนวน</button>`
-                : `<span class="left" role="group" aria-label="จำนวนที่เหลือ ${esc(m.item_th)}"><button type="button" aria-label="ลด" ${n ? '' : 'disabled'} onclick="setStock('${m.id}', ${n - 1})">${ic('minus', 18, 2)}</button><button type="button" class="n ${n <= 3 ? 't-err' : 't-stamp'}" aria-label="แก้จำนวน" onclick="stockDialog('${m.id}')">${n}</button><button type="button" aria-label="เพิ่ม" onclick="setStock('${m.id}', ${n + 1})">${ic('plus', 18, 2)}</button></span>`}
+                : `<span class="left" role="group" aria-label="จำนวนที่เหลือ ${esc(m.item_th)}"><button type="button" aria-label="ลด" ${n ? '' : 'disabled'} onclick="setStock('${m.id}', ${n - 1})">${ic('minus', 18)}</button><button type="button" class="n ${n <= 3 ? 't-err' : 't-stamp'}" aria-label="แก้จำนวน" onclick="stockDialog('${m.id}')">${n}</button><button type="button" aria-label="เพิ่ม" onclick="setStock('${m.id}', ${n + 1})">${ic('plus', 18)}</button></span>`}
             <select class="fld t-${statusColor(m.status)}" style="width:128px;min-height:44px;padding:0 8px" aria-label="สถานะ ${esc(m.item_th)}" onchange="setMenuStatus('${m.id}', this.value)">${Object.entries(STATUS).map(([v, l]) => `<option value="${v}" ${v === m.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
         </div>${groups.map(g => `<div style="padding:8px 0 2px 58px"><span class="xs t-dim">${esc(g.label)} · แตะเพื่อปิด/เปิด</span><div>${g.items.map(o => `<button type="button" class="op" aria-pressed="${o.status !== 'หมด'}" onclick="toggleOption('${o.id}')">${esc(o.name_th)}</button>`).join('')}</div></div>`).join('')}</div>`;
     }).join('');
@@ -405,13 +415,13 @@ function toggleWake(b) { wakeOn = !wakeOn; b.setAttribute('aria-checked', wakeOn
 
 function openTools() {
     const out = menus.filter(m => m.status === 'หมด').length;
-    const li = (i, t, fn, sub = '') => `<button type="button" class="nav" style="min-height:64px;border-bottom:1px solid var(--fline);border-radius:0" onclick="${fn}"><span class="t-dim">${ic(i, 22, 1.6)}</span><span class="grow">${t}</span><span class="sm mono t-dim">${sub}</span><span class="t-dim">${ic('right', 16, 2)}</span></button>`;
+    const li = (i, t, fn, sub = '') => `<button type="button" class="nav" style="min-height:64px;border-bottom:1px solid var(--fline);border-radius:0" onclick="${fn}"><span class="t-dim">${ic(i, 22)}</span><span class="grow">${t}</span><span class="sm mono t-dim">${sub}</span><span class="t-dim">${ic('right', 16)}</span></button>`;
     VT.drawer({ id: 'tools', title: 'เครื่องมือ', body: li('sliders', 'สถานะเมนูและจำนวน', 'openMenus()', out ? `${out} หมด` : '') + li('clock', 'ประวัติออเดอร์', 'openHistory()') + li('pie', 'ยอดขายวันนี้', 'openSales()') + li('link', 'ลิงก์', 'openLinks()')
         + ('wakeLock' in navigator ? `<div class="between" style="padding:18px 0;border-bottom:1px solid var(--fline)"><span><span style="font-weight:500">จอเปิดค้างไว้</span><span class="sm t-dim" style="display:block">iPad จะไม่ล็อกจอเองระหว่างเปิดหน้านี้</span></span><button type="button" class="sw" role="switch" aria-label="จอเปิดค้างไว้" aria-checked="${wakeOn}" onclick="toggleWake(this)"></button></div>` : '') + VT.themeSeg() });
 }
-const reloadBtn = fn => `<button type="button" class="ib t-dim" aria-label="โหลดใหม่" onclick="${fn}">${ic('refresh', 18, 1.6)}</button>`;
+const reloadBtn = fn => `<button type="button" class="ib t-dim" aria-label="โหลดใหม่" onclick="${fn}">${ic('refresh', 18)}</button>`;
 function openMenus() { VT.drawer({ id: 'menus', title: 'สถานะเมนู', back: 'openTools()', wide: true, tools: reloadBtn('loadMenus()'), body: menuList() }); }
-function openLinks() { VT.drawer({ id: 'links', title: 'ลิงก์', back: 'openTools()', body: ['discord', 'food'].map(k => `<button type="button" class="nav" style="min-height:64px;border-bottom:1px solid var(--fline);border-radius:0" onclick="VT.linkQr('${k}')"><span class="t-dim">${ic(VT.links[k].icon, 22, 1.6)}</span><span class="grow">${VT.links[k].title}</span><span class="t-dim">${ic('right', 16, 2)}</span></button>`).join('') }); }
+function openLinks() { VT.drawer({ id: 'links', title: 'ลิงก์', back: 'openTools()', body: ['discord', 'food'].map(k => `<button type="button" class="nav" style="min-height:64px;border-bottom:1px solid var(--fline);border-radius:0" onclick="VT.linkQr('${k}')"><span class="t-dim">${ic(VT.links[k].icon, 22)}</span><span class="grow">${VT.links[k].title}</span><span class="t-dim">${ic('right', 16)}</span></button>`).join('') }); }
 
 async function openSales() {
     VT.drawer({ id: 'sales', title: 'ยอดขายวันนี้', back: 'openTools()', tools: reloadBtn('openSales()'), body: VT.loading });
@@ -430,7 +440,7 @@ async function openHistory() {
     if (VT.drawerId() !== 'history') return;
     if (error) { VT.drawerBody('<p class="t-err">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</p>'); return; }
     const at = i => i.status === 'served' ? i.served_at : i.cancelled_at;
-    VT.drawerBody(data.sort((a, b) => new Date(at(b)) - new Date(at(a))).slice(0, 40).map(i => { const m = at(i) ? VT.mins(at(i)) : 0; return `<div class="li"><span class="tag mono" style="min-width:64px;text-align:center;color:var(--print)">${esc(describe(i.orders).title.replace('โต๊ะ ', ''))}</span><span class="grow"><span class="trunc" style="display:block">${esc(i.item_name_th)} <span class="t-dim">${esc(VT.opts(i.option).join(', '))}</span></span><span class="xs t-dim"><span class="t-${i.status === 'served' ? 'ok' : 'err'}">${i.status === 'served' ? 'เสิร์ฟ' : 'ยกเลิก'}</span> · ${VT.hm(at(i))} · ${m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.floor(m / 60)} ชม.ที่แล้ว`}</span></span><button type="button" class="btn" style="padding:0 12px" onclick="reopen('${i.id}', this)">${ic('undo', 16, 1.8)}ดึงกลับ</button></div>`; }).join('') || '<p class="t-dim" style="text-align:center;padding:30px 0">ยังไม่มีประวัติวันนี้</p>');
+    VT.drawerBody(data.sort((a, b) => new Date(at(b)) - new Date(at(a))).slice(0, 40).map(i => { const m = at(i) ? VT.mins(at(i)) : 0; return `<div class="li"><span class="tag mono" style="min-width:64px;text-align:center;color:var(--print)">${esc(describe(i.orders).title.replace('โต๊ะ ', ''))}</span><span class="grow"><span class="trunc" style="display:block">${esc(i.item_name_th)} <span class="t-dim">${esc(VT.opts(i.option).join(', '))}</span></span><span class="xs t-dim"><span class="t-${i.status === 'served' ? 'ok' : 'err'}">${i.status === 'served' ? 'เสิร์ฟ' : 'ยกเลิก'}</span> · ${VT.hm(at(i))} · ${m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.floor(m / 60)} ชม.ที่แล้ว`}</span></span><button type="button" class="btn" style="padding:0 12px" onclick="reopen('${i.id}', this)">${ic('undo', 16)}ดึงกลับ</button></div>`; }).join('') || '<p class="t-dim" style="text-align:center;padding:30px 0">ยังไม่มีประวัติวันนี้</p>');
 }
 async function reopen(id, b) { b.disabled = true; await restore([id]); openHistory(); }
 

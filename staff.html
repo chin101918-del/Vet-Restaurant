@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>VETRES | Staff</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='%236B7FD7'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72l1.189-1.19A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72M6.75 18h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z' /%3E%3C/svg%3E">
+    <link rel="icon" href="/icons/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="./vetres.css" rel="stylesheet">
@@ -260,7 +263,7 @@ const { $, esc, ic, baht } = VT;
 const sb = supabase.createClient('https://xjosswxrtcanhvpdbrap.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb3Nzd3hydGNhbmh2cGRicmFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjkyODcsImV4cCI6MjA5MjUwNTI4N30.DrtoBXmdL1EN17sVYZIYNVVOOp7UHfeAz1sDImZmYFM');
 const Notify = { toast: (m, type) => type === 'error' ? VT.toast(esc(m), { bad: true }) : VT.toast(esc(m)) }; // ให้โค้ดพิมพ์ใช้
 const must = r => { if (r.error) throw r.error; return r.data; };
-$('backBtn').innerHTML = ic('back'); $('linkBtn').innerHTML = ic('link', 20, 1.6); $('histBtn').innerHTML = `${ic('clock', 17)}<span>ประวัติ</span>`; VT.sound.paint();
+$('backBtn').innerHTML = ic('back'); $('linkBtn').innerHTML = ic('link', 20); $('histBtn').innerHTML = `${ic('clock', 17)}<span>ประวัติ</span>`; VT.sound.paint();
 
 // ═══ ยอดเงิน: ส่วนลดไม่รวมเครื่องดื่ม ปัดเศษส่วนลดทิ้ง ═══
 function bill(items, pct) {
@@ -290,7 +293,7 @@ function go(c) { channel = c; news[c] = 0; scrollTo(0, 0); render(); }
 function render() {
     const real = tables.filter(t => REAL.includes(t.zone) && t.is_active !== false), occ = real.filter(t => t.status === 'occupied').length;
     const n = { tables: occ, staff: staffOrders.length, takehome: thOrders.length }, ready = readyItems().length;
-    $('dock').innerHTML = Object.entries(CH).map(([k, [l, i]]) => `<button type="button" aria-current="${k === channel ? 'page' : 'false'}" onclick="go('${k}')">${ic(i, 21, 1.6)}<span>${l}</span><span class="n mono" style="font-size:14px;opacity:.75">${n[k]}</span>${news[k] && k !== channel ? `<span class="bdg" aria-label="ออเดอร์ใหม่ ${news[k]}">${news[k]}</span>` : ''}${k === 'takehome' && ready ? `<span class="bdg g" aria-label="รอรับ ${ready} จาน">${ready}</span>` : ''}</button>`).join('');
+    $('dock').innerHTML = Object.entries(CH).map(([k, [l, i]]) => `<button type="button" aria-current="${k === channel ? 'page' : 'false'}" onclick="go('${k}')">${ic(i, 21)}<span>${l}</span><span class="n mono" style="font-size:14px;opacity:.75">${n[k]}</span>${news[k] && k !== channel ? `<span class="bdg" aria-label="ออเดอร์ใหม่ ${news[k]}">${news[k]}</span>` : ''}${k === 'takehome' && ready ? `<span class="bdg g" aria-label="รอรับ ${ready} จาน">${ready}</span>` : ''}</button>`).join('');
     const b = v => `<b class="mono" style="color:var(--ink);font-size:17px">${v}</b>`;
     $('headStat').innerHTML = channel === 'tables' ? `ว่าง ${b(real.length - occ)} โต๊ะ` : channel === 'staff' ? `รอชำระ ${b(staffOrders.length)}` : `รอส่งมอบ ${b(thOrders.length)}`;
     if (drag) return;
@@ -323,7 +326,7 @@ function tableHtml(t, seenMap) {
     const fresh = it.filter(i => new Date(i.created_at).getTime() > since).length, m = s ? VT.mins(s.opened_at) : 0;
     const late = it.some(i => i.status === 'pending' && VT.mins(i.created_at) >= 15), ready = it.length && it.every(i => i.status === 'served');
     return `<button type="button" class="tbl occ ${fresh ? 'new' : ''}" data-t="${t.id}" aria-label="โต๊ะ ${t.id} นั่งมา ${m} นาที${fresh ? ` ออเดอร์ใหม่ ${fresh}` : ''}${late ? ' มีจานรอนาน' : ''}${ready ? ' เสิร์ฟครบ' : ''}"><span>${t.id}</span>
-        ${fresh ? `<span class="cnt">${fresh}</span>` : `<span class="ring" style="background:conic-gradient(${late ? 'var(--warn)' : 'color-mix(in srgb, var(--stamp) 55%, transparent)'} ${Math.min(100, m / .9).toFixed(0)}%, color-mix(in srgb, var(--line) 60%, transparent) 0)"></span>`}${ready ? `<span class="rdy">${ic('check', 20, 3)}</span>` : ''}</button>`;
+        ${fresh ? `<span class="cnt">${fresh}</span>` : `<span class="ring" style="background:conic-gradient(${late ? 'var(--warn)' : 'color-mix(in srgb, var(--stamp) 55%, transparent)'} ${Math.min(100, m / .9).toFixed(0)}%, color-mix(in srgb, var(--line) 60%, transparent) 0)"></span>`}${ready ? `<span class="rdy">${ic('check', 20)}</span>` : ''}</button>`;
 }
 function fitFloor() {
     const f = $('floor'); if (!f) return;
@@ -417,11 +420,11 @@ function paintOrder() {
     const { table, s, items } = cur, b = bill(items || [], s.discount), y = document.querySelector('.drawer .dbody'), top = VT.drawerId() === 'order' && y ? y.scrollTop : 0;
     const rows = items ? group(items, i => new Date(i.created_at).getTime() > cur.since) : [];
     const d = VT.drawer({ id: 'order', wide: true, title: `โต๊ะ ${table}`, sub: `${s.pax || 1} ท่าน · เปิดเมื่อ ${VT.hm(s.opened_at)}`, onClose: () => { cur = null; loadTables(); },
-        body: !items ? VT.loading : rows.map((g, n) => { const who = one(g.orders), isNew = new Date(g.created_at).getTime() > cur.since; return `<div class="li" style="align-items:flex-start"><div class="grow"><span style="font-weight:500;${g.status === 'cancel' ? 'text-decoration:line-through;color:var(--dim)' : ''}">${esc(g.item_name_th)}</span> <span class="mono sm t-dim">×${g.qty}</span> ${mark(g.status)}${isNew ? ' <span class="sm t-err">● ใหม่</span>' : ''}<div>${extras(g)}</div>${who && who.staff_name ? `<span class="xs t-dim">บริกร ${esc(who.staff_name)}</span>` : ''}</div><span class="mono" style="padding-top:2px;${g.status === 'cancel' ? 'text-decoration:line-through;color:var(--dim)' : ''}">${baht(g.sum)}</span><button type="button" class="ib t-dim" style="margin:-9px -10px 0 0" aria-label="แก้ไข ${esc(g.item_name_th)}" onclick="editRow(orderRows[${n}])">${ic('pencil', 18, 1.6)}</button></div>`; }).join('') || '<p class="t-dim" style="text-align:center;padding:40px 0">ยังไม่มีรายการ</p>',
+        body: !items ? VT.loading : rows.map((g, n) => { const who = one(g.orders), isNew = new Date(g.created_at).getTime() > cur.since; return `<div class="li" style="align-items:flex-start"><div class="grow"><span style="font-weight:500;${g.status === 'cancel' ? 'text-decoration:line-through;color:var(--dim)' : ''}">${esc(g.item_name_th)}</span> <span class="mono sm t-dim">×${g.qty}</span> ${mark(g.status)}${isNew ? ' <span class="sm t-err">● ใหม่</span>' : ''}<div>${extras(g)}</div>${who && who.staff_name ? `<span class="xs t-dim">บริกร ${esc(who.staff_name)}</span>` : ''}</div><span class="mono" style="padding-top:2px;${g.status === 'cancel' ? 'text-decoration:line-through;color:var(--dim)' : ''}">${baht(g.sum)}</span><button type="button" class="ib t-dim" style="margin:-9px -10px 0 0" aria-label="แก้ไข ${esc(g.item_name_th)}" onclick="editRow(orderRows[${n}])">${ic('pencil', 18)}</button></div>`; }).join('') || '<p class="t-dim" style="text-align:center;padding:40px 0">ยังไม่มีรายการ</p>',
         foot: `<div class="sumr"><span>ยอดรวม${b.boxes ? ` <span class="xs">(รวมค่ากล่อง ฿${b.boxes * BOX_FEE})</span>` : ''}</span><span class="mono">${baht(b.gross, 1)}</span></div>
-            <div class="sumr"><button type="button" class="nav t-err" style="width:auto;min-height:44px;padding:0 8px 0 0;font-size:15px;gap:6px;color:var(--err)" onclick="changeDiscount('table')">ส่วนลด ${Number(s.discount) || 0}% ${ic('pencil', 15, 1.6)}</button><span class="mono t-err">−${baht(b.disc, 1)}</span></div>
+            <div class="sumr"><button type="button" class="nav t-err" style="width:auto;min-height:44px;padding:0 8px 0 0;font-size:15px;gap:6px;color:var(--err)" onclick="changeDiscount('table')">ส่วนลด ${Number(s.discount) || 0}% ${ic('pencil', 15)}</button><span class="mono t-err">−${baht(b.disc, 1)}</span></div>
             <div class="sumr" style="color:var(--print);margin:4px 0 12px"><b style="font-weight:600;font-size:18px">ยอดสุทธิ</b><b class="mono" style="font-size:28px;font-weight:600">${baht(b.net, 1)}</b></div>
-            <div class="row" style="gap:8px;margin-bottom:8px"><button type="button" class="btn grow" onclick="openPrint()">${ic('print', 18, 1.6)}พิมพ์บิล</button><button type="button" class="btn grow" onclick="openMove()">${ic('swap', 18, 1.6)}ย้ายโต๊ะ</button><button type="button" class="btn grow" onclick="addBox(this)">${ic('archive', 18, 1.6)}ค่ากล่อง ฿${BOX_FEE}</button></div>
+            <div class="row" style="gap:8px;margin-bottom:8px"><button type="button" class="btn grow" onclick="openPrint()">${ic('print', 18)}พิมพ์บิล</button><button type="button" class="btn grow" onclick="openMove()">${ic('swap', 18)}ย้ายโต๊ะ</button><button type="button" class="btn grow" onclick="addBox(this)">${ic('archive', 18)}ค่ากล่อง ฿${BOX_FEE}</button></div>
             <button type="button" class="btn prim block" ${items ? '' : 'disabled'} onclick="checkBill()">เช็คบิล ${baht(b.net)}</button>` });
     window.orderRows = rows; d.querySelector('.dbody').scrollTop = top;
 }
@@ -429,7 +432,7 @@ function paintOrder() {
 function editRow(g, after = loadOrder, type = 'dine_in') {
     let n = g.ids.length, st = g.status, box = !!g.takehome_surcharge;
     const canBox = type !== 'takehome' && g.menu_id && !(g.is_takehome && !g.takehome_surcharge) && !['น้ำ', 'โอ้เอ๋ว', 'หมูกระทะ'].includes(g.kds_station);
-    const w = VT.dialog({ title: g.item_name_th, sub: 'แก้ไขรายการ', body: `${n > 1 ? `<div class="between" style="margin-top:14px"><span class="lbl" style="margin:0">แก้กี่จาน จาก ${n}</span><span class="row" style="gap:4px"><button type="button" class="ib" data-q="-1" aria-label="ลด">${ic('minus', 18, 2)}</button><b class="mono" id="eq" style="min-width:28px;text-align:center;font-size:20px">${n}</b><button type="button" class="ib" data-q="1" aria-label="เพิ่ม">${ic('plus', 18, 2)}</button></span></div>` : ''}
+    const w = VT.dialog({ title: g.item_name_th, sub: 'แก้ไขรายการ', body: `${n > 1 ? `<div class="between" style="margin-top:14px"><span class="lbl" style="margin:0">แก้กี่จาน จาก ${n}</span><span class="row" style="gap:4px"><button type="button" class="ib" data-q="-1" aria-label="ลด">${ic('minus', 18)}</button><b class="mono" id="eq" style="min-width:28px;text-align:center;font-size:20px">${n}</b><button type="button" class="ib" data-q="1" aria-label="เพิ่ม">${ic('plus', 18)}</button></span></div>` : ''}
         <span class="lbl" style="margin-top:14px">สถานะ</span><div class="seg" id="eSt">${[['pending', 'รอทำ'], ['served', 'เสร็จ'], ['cancel', 'ยกเลิก']].map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${k === st}">${l}</button>`).join('')}</div>
         ${canBox ? `<div class="between" style="margin-top:14px"><span><span style="font-weight:500">ใส่กล่องกลับบ้าน</span><span class="sm t-dim" style="display:block">+฿${BOX_FEE} ต่อจาน</span></span><button type="button" class="sw" role="switch" id="eBox" aria-label="ใส่กล่องกลับบ้าน" aria-checked="${box}"></button></div>` : ''}
         <label class="lbl" for="eOpt" style="margin-top:14px">ตัวเลือก</label><input class="fld" id="eOpt" value="${esc(g.option || '')}"><label class="lbl" for="eNote" style="margin-top:12px">หมายเหตุ</label><input class="fld" id="eNote" value="${esc(g.note || '')}">`,
@@ -559,7 +562,7 @@ async function loadTakehome() {
     if (!firstTh && fresh.length) { VT.sound.play('ready'); bubble(`<b>${esc(fresh[0].item_name_th)}</b>${fresh.length > 1 ? ` และอีก ${fresh.length - 1} จาน` : ''} เสร็จแล้ว ไปรับได้ <span class="t-dim">· ซุ้ม${esc(fresh[0].kds_station)}</span>`, 'ok', () => go('takehome')); }
     firstTh = false; render();
 }
-function pickTag(g) { return g.status === 'cancel' ? mark('cancel') : g.picked_at ? `<span class="pick ok">${ic('check', 15, 2.6)}รับแล้ว</span>` : g.status === 'served' ? '<span class="pick rd">ไปรับ</span>' : '<span class="pick">รอทำ</span>'; }
+function pickTag(g) { return g.status === 'cancel' ? mark('cancel') : g.picked_at ? `<span class="pick ok">${ic('check', 15)}รับแล้ว</span>` : g.status === 'served' ? '<span class="pick rd">ไปรับ</span>' : '<span class="pick">รอทำ</span>'; }
 function setThView(v) { thView = v; try { localStorage.setItem('vetres_thview', v); } catch (_) {} renderTakehome(); }
 function renderTakehome() {
     if (!thOrders.length) { $('view').innerHTML = VT.paw('เคลียร์หมดแล้ว', 'ไม่มีออเดอร์กลับบ้านรอส่งมอบ'); return; }
@@ -570,7 +573,7 @@ function queueCard(o, n) {
     const [late, head] = cardHead(f.title, f.tag, f.sub, o.created_at, `<span class="${all ? 't-ok' : 't-warn'}">รับแล้ว ${got}/${it.length}</span>`, all ? 'ครบแล้ว ส่งมอบได้' : '');
     const b = bill(o.order_items, f.pct);
     return paper(late, `${head}${rows.map((g, k) => `<button type="button" class="ln ${g.status === 'cancel' ? 'off' : ''}" ${g.status === 'cancel' ? 'disabled' : ''} aria-pressed="${!!g.picked_at}" onclick="togglePick(${n},${k})"><span>${esc(g.item_name_th)}${g.qty > 1 ? ` <span class="mono t-stamp">×${g.qty}</span>` : ''} <span class="xs t-dim">ซุ้ม${esc(g.kds_station)}</span><span style="display:block">${VT.chips(g.option)}${g.note ? `<span class="note">※ ${esc(g.note)}</span>` : ''}</span></span>${pickTag(g)}</button>`).join('')}
-        <div class="between dash" style="padding-top:14px"><span>${price(b)}${f.own ? `<button type="button" class="nav sm" style="width:auto;min-height:44px;padding:0 6px;gap:4px;color:var(--dim)" aria-label="แก้ส่วนลด" onclick="changeDiscount('th','${o.id}',${f.pct})">ลด ${f.pct}% ${ic('pencil', 13, 1.6)}</button>` : ''}</span><span class="row" style="gap:4px">${f.own ? `<button type="button" class="ib t-dim" aria-label="ยกเลิกออเดอร์ ${esc(f.title)}" onclick="cancelOrder('${o.id}','takehome')">${ic('x', 18)}</button>` : ''}<button type="button" class="btn prim" onclick="handover(${n})">ส่งมอบ</button></span></div>`);
+        <div class="between dash" style="padding-top:14px"><span>${price(b)}${f.own ? `<button type="button" class="nav sm" style="width:auto;min-height:44px;padding:0 6px;gap:4px;color:var(--dim)" aria-label="แก้ส่วนลด" onclick="changeDiscount('th','${o.id}',${f.pct})">ลด ${f.pct}% ${ic('pencil', 13)}</button>` : ''}</span><span class="row" style="gap:4px">${f.own ? `<button type="button" class="ib t-dim" aria-label="ยกเลิกออเดอร์ ${esc(f.title)}" onclick="cancelOrder('${o.id}','takehome')">${ic('x', 18)}</button>` : ''}<button type="button" class="btn prim" onclick="handover(${n})">ส่งมอบ</button></span></div>`);
 }
 function stationCards() {
     const by = {};
@@ -613,7 +616,7 @@ async function handover(n) {
 async function openHistory() {
     const c = channel;
     VT.drawer({ id: 'history', title: c === 'tables' ? 'ประวัติเช็คบิล' : c === 'staff' ? 'ประวัติพนักงาน' : 'ประวัติกลับบ้าน', sub: 'วันนี้', body: VT.loading });
-    const li = (code, top, sub, act) => `<div class="li"><span class="tag mono" style="min-width:58px;max-width:110px;padding:8px 6px;text-align:center;color:var(--print);white-space:normal">${esc(code)}</span><span class="grow">${top}<span class="sm t-dim" style="display:block">${sub}</span></span>${act ? `<button type="button" class="btn" style="padding:0 12px" onclick="${act}">${ic('undo', 16, 1.8)}ดึงกลับ</button>` : ''}</div>`;
+    const li = (code, top, sub, act) => `<div class="li"><span class="tag mono" style="min-width:58px;max-width:110px;padding:8px 6px;text-align:center;color:var(--print);white-space:normal">${esc(code)}</span><span class="grow">${top}<span class="sm t-dim" style="display:block">${sub}</span></span>${act ? `<button type="button" class="btn" style="padding:0 12px" onclick="${act}">${ic('undo', 16)}ดึงกลับ</button>` : ''}</div>`;
     let html = '', error;
     if (c === 'tables') {
         const r = await sb.from('sessions').select('*').eq('is_active', false).eq('session_type', 'dine_in').gte('closed_at', VT.dayStart()).order('closed_at', { ascending: false }).limit(40); error = r.error;
@@ -649,7 +652,7 @@ let unread = 0;
 const isLeft = s => /^เหลือ \d+$/.test(s || ''), bad = s => ['หมด', 'ไม่พร้อม'].includes(s), slow = s => ['15m', '20m', '30m'].includes(s);
 const say = s => s === 'หมด' ? 'หมดแล้ว' : s === 'ปกติ' ? 'พร้อมเสิร์ฟ' : slow(s) ? `รอ ${parseInt(s, 10)} นาที` : isLeft(s) ? `${s} จาน` : s === 'TH_Only' ? 'กลับบ้านเท่านั้น' : s === 'ลบ' ? 'ซ่อน' : s;
 const tone = s => bad(s) ? 'err' : isLeft(s) ? (parseInt(s.slice(6), 10) <= 3 ? 'err' : 'warn') : slow(s) ? 'warn' : 'ok';
-function paintBell(ring) { const b = $('bell'); b.innerHTML = `${ic('bell', 24, 1.6)}${unread ? `<span class="bdg">${unread > 99 ? '99+' : unread}</span>` : ''}`; b.setAttribute('aria-label', `ความเคลื่อนไหวของเมนู${unread ? ` ยังไม่อ่าน ${unread}` : ''}`); if (ring) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); } }
+function paintBell(ring) { const b = $('bell'); b.innerHTML = `${ic('bell', 24)}${unread ? `<span class="bdg">${unread > 99 ? '99+' : unread}</span>` : ''}`; b.setAttribute('aria-label', `ความเคลื่อนไหวของเมนู${unread ? ` ยังไม่อ่าน ${unread}` : ''}`); if (ring) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); } }
 function bubble(html, c, act) {
     const box = $('bubbles'), b = document.createElement('button'); b.type = 'button'; b.className = 'bub'; b.style.setProperty('--c', `var(--${c})`); b.innerHTML = `<span>${html}</span>`;
     b.onclick = () => { b.remove(); act(); }; box.append(b); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => b.remove(), 6000);
@@ -677,7 +680,7 @@ async function openNotif(tab) {
     VT.drawerBody(seg + (rows.join('') || `<p class="t-dim" style="text-align:center;padding:40px 0">${{ all: 'ยังไม่มีความเคลื่อนไหววันนี้', left: 'ยังไม่มีซุ้มไหนใส่จำนวน', out: 'ไม่มีเมนูหมด', slow: 'ไม่มีเมนูรอนาน', push: 'ไม่มีเมนูที่ติดป้ายต้องลอง' }[tab]}</p>`));
 }
 function openLinks(btn) {
-    const p = VT.pop(btn, ['discord', 'server', 'food', 'takehome'].map(k => `<button type="button" class="nav" role="menuitem" style="min-height:52px" data-k="${k}"><span class="t-dim">${ic(VT.links[k].icon, 20, 1.6)}</span>${VT.links[k].title}</button>`).join('') + `<div style="padding:0 12px;border-top:1px solid var(--fline);margin-top:6px">${VT.themeSeg()}</div>`, { width: 300, label: 'ลิงก์' });
+    const p = VT.pop(btn, ['discord', 'server', 'food', 'takehome'].map(k => `<button type="button" class="nav" role="menuitem" style="min-height:52px" data-k="${k}"><span class="t-dim">${ic(VT.links[k].icon, 20)}</span>${VT.links[k].title}</button>`).join('') + `<div style="padding:0 12px;border-top:1px solid var(--fline);margin-top:6px">${VT.themeSeg()}</div>`, { width: 300, label: 'ลิงก์' });
     p.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { VT.closePop(); VT.linkQr(b.dataset.k); } };
 }
 
@@ -685,7 +688,7 @@ function openLinks(btn) {
 function openPrint() {
     const items = [...(cur.items || [])].reverse().filter(i => i.status !== 'cancel'), t = cur.table, pax = cur.s.pax;
     if (!items.length) return VT.toast('ไม่มีรายการสำหรับพิมพ์', { bad: true });
-    const w = VT.dialog({ title: 'เลือกรายการพิมพ์', sub: `โต๊ะ ${t}`, width: 500, body: `<div class="scroll" style="max-height:46vh;margin-top:10px">${items.map(i => `<label class="li" style="cursor:pointer;min-height:56px"><input type="checkbox" value="${i.id}" ${i.is_printed ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--stamp)"><span class="grow">${esc(i.item_name_th)}<span class="sm t-dim" style="display:block">${esc(VT.opts(i.option).join(', '))}</span></span><span class="tag" ${i.is_printed ? '' : 'style="color:var(--stamp);background:var(--stampsoft)"'}>${i.is_printed ? 'เคยพิมพ์แล้ว' : 'ใหม่'}</span></label>`).join('')}</div>`, acts: `<button type="button" class="btn bare" onclick="VT.closeDialog()">ยกเลิก</button><button type="button" class="btn prim" data-ok>${ic('print', 18, 1.6)}พิมพ์</button>` });
+    const w = VT.dialog({ title: 'เลือกรายการพิมพ์', sub: `โต๊ะ ${t}`, width: 500, body: `<div class="scroll" style="max-height:46vh;margin-top:10px">${items.map(i => `<label class="li" style="cursor:pointer;min-height:56px"><input type="checkbox" value="${i.id}" ${i.is_printed ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--stamp)"><span class="grow">${esc(i.item_name_th)}<span class="sm t-dim" style="display:block">${esc(VT.opts(i.option).join(', '))}</span></span><span class="tag" ${i.is_printed ? '' : 'style="color:var(--stamp);background:var(--stampsoft)"'}>${i.is_printed ? 'เคยพิมพ์แล้ว' : 'ใหม่'}</span></label>`).join('')}</div>`, acts: `<button type="button" class="btn bare" onclick="VT.closeDialog()">ยกเลิก</button><button type="button" class="btn prim" data-ok>${ic('print', 18)}พิมพ์</button>` });
     w.querySelector('[data-ok]').onclick = async e => {
         const b = e.currentTarget, ids = [...w.querySelectorAll('input:checked')].map(x => x.value), pickd = items.filter(i => ids.includes(String(i.id)));
         if (!pickd.length) return VT.toast('เลือกอย่างน้อย 1 รายการ', { bad: true });
