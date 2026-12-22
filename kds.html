@@ -34,7 +34,7 @@
         .serve { flex: 0 0 auto; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--ok); color: var(--onstamp); transition: transform .1s; }
         .serve:active { transform: scale(.92); }
         .del { position: absolute; top: 0; right: 0; bottom: 0; width: 104px; border: 0; background: var(--err); color: var(--onstamp); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 15px var(--sans); }
-        .stamp { flex: 0 0 auto; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ok); outline: 1px solid var(--ok); outline-offset: -6px; border-radius: 50%; color: var(--ok); font: 600 16px var(--sans); transform: rotate(-10deg); animation: stampIn .4s cubic-bezier(.3,1.4,.5,1) both; }
+        .vt .stamp { flex: 0 0 auto; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ok); outline: 1px solid var(--ok); outline-offset: -6px; border-radius: 50%; color: var(--ok); font: 600 16px var(--sans); transform: rotate(-10deg); padding: 0; background: transparent; cursor: pointer; } .vt .stamp:active { background: var(--hover); } .stamp.inked { animation: stampIn .4s cubic-bezier(.3,1.4,.5,1) both; }
         .done .hold { color: var(--ok); }
         @keyframes stampIn { 0% { transform: rotate(-10deg) scale(2.2); opacity: 0; } 60% { transform: rotate(-10deg) scale(.95); opacity: 1; } }
         .printIn { animation: printIn 1s steps(16) both; } @keyframes printIn { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20px 0); } }
@@ -111,26 +111,35 @@ VT.sound.paint();
 // ═══ กระดานออเดอร์ ═══
 const KINDS = { all: 'ทั้งหมด', dine_in: 'ทานที่ร้าน', takehome: 'กลับบ้าน', staff: 'พนักงาน' };
 let orders = [], kind = 'all', oldestFirst = true, highlight = null, seen = null, loadSeq = 0, servedToday = 0, billsDone = 0, lastHtml = '';
-const busy = new Set();    // รายการที่กดแล้ว รอฐานข้อมูลตอบ
-const stamped = new Map(); // แถวที่กำลังโชว์ตรา "เสร็จ"
+const local = new Map();   // id → สถานะที่เพิ่งกด ใช้แทนค่าในฐานข้อมูลจนกว่าจะบันทึกเสร็จ
+const writing = new Map(); // id → คำสั่งบันทึกล่าสุด (กดซ้ำเร็ว ๆ ต้องบันทึกตามลำดับ)
+const closing = new Map(); // บิลที่เสร็จครบ รอเสียบเหล็ก
+const stampAt = new Map(); // เวลาที่ปั๊ม: เล่นแอนิเมชันครั้งเดียว และกันแตะซ้ำแล้วเด้งกลับ
 
 async function loadOrders() {
-    const seq = ++loadSeq;
-    const { data, error } = await sb.from('order_items')
-        .select('id, order_id, menu_id, item_name_th, quantity, option, note, is_takehome, created_at, orders!inner(table_id, order_type, th_code, staff_name, note, sessions(pax, discount))')
-        .eq('kds_station', STATION).eq('status', 'pending').gte('created_at', VT.dayStart()).order('created_at').order('id');
+    const seq = ++loadSeq, bad = e => VT.fail('โหลดออเดอร์ไม่สำเร็จ', e);
+    const wait = await sb.from('order_items').select('order_id').eq('kds_station', STATION).eq('status', 'pending').gte('created_at', VT.dayStart()).order('created_at');
     if (seq !== loadSeq) return;
-    if (error) { VT.fail('โหลดออเดอร์ไม่สำเร็จ', error); return; }
+    if (wait.error) return bad(wait.error);
+    // บิลที่ยังมีจานค้าง: เอาจานที่เสร็จแล้วมาด้วย จะได้ค้างอยู่บนบิล
+    const ids = [...new Set([...wait.data.map(i => i.order_id), ...closing.keys(), ...orders.filter(o => o.rows.some(r => local.has(r.k))).map(o => o.id)])], parts = [];
+    for (let i = 0; i < ids.length; i += 80) parts.push(sb.from('order_items')
+        .select('id, order_id, menu_id, item_name_th, quantity, option, note, is_takehome, status, created_at, orders!inner(table_id, order_type, th_code, staff_name, note, sessions(pax, discount))')
+        .eq('kds_station', STATION).in('status', ['pending', 'served']).in('order_id', ids.slice(i, i + 80)).order('created_at').order('id'));
+    const got = await Promise.all(parts);
+    if (seq !== loadSeq) return;
+    const err = got.find(g => g.error); if (err) return bad(err.error);
     const map = new Map();
-    data.filter(i => !busy.has(i.id)).forEach(i => {
-        const o = i.orders;
+    got.flatMap(g => g.data).forEach(i => {
+        const o = i.orders, st = local.get(i.id) || i.status;
+        if (st === 'cancel') return;
         if (!map.has(i.order_id)) map.set(i.order_id, { id: i.order_id, at: i.created_at, type: o.order_type, ...describe(o), rows: new Map() });
         const t = map.get(i.order_id), k = [i.item_name_th, i.option || '', i.note || '', i.is_takehome].join('¦');
         // แถวละ 1 จาน เสิร์ฟจานที่เสร็จก่อนได้เลย จานเหมือนกันเรียงติดกัน
         if (!t.rows.has(k)) t.rows.set(k, []);
-        t.rows.get(k).push({ k: i.id, menuId: i.menu_id, name: i.item_name_th, option: i.option, note: i.note, box: i.is_takehome && o.order_type !== 'takehome', qty: i.quantity || 1, ids: [i.id] });
+        t.rows.get(k).push({ k: i.id, done: st === 'served', menuId: i.menu_id, name: i.item_name_th, option: i.option, note: i.note, box: i.is_takehome && o.order_type !== 'takehome', qty: i.quantity || 1 });
     });
-    orders = [...map.values()].map(t => ({ ...t, rows: [...t.rows.values()].flat() }));
+    orders = [...map.values()].map(t => ({ ...t, rows: [...t.rows.values()].flat() })).filter(o => closing.has(o.id) || o.rows.some(r => !r.done)).sort((a, b) => new Date(a.at) - new Date(b.at));
     const fresh = seen ? orders.filter(o => !seen.has(o.id)).map(o => o.id) : [];
     seen = new Set([...(seen || []), ...orders.map(o => o.id)]);
     fresh.forEach(id => { newOrders.add(id); setTimeout(() => { newOrders.delete(id); render(); }, 20000); });
@@ -151,7 +160,7 @@ function describe(o) {
     return { title: `โต๊ะ ${o.table_id || '??'}`, meta: [s && s.pax ? `${s.pax} ท่าน` : '', o.staff_name ? `บริกร ${o.staff_name}` : '', s && Number(s.discount) ? `ลด ${Number(s.discount)}%` : ''].filter(Boolean).join(' · ') };
 }
 
-const dishes = list => list.reduce((s, o) => s + o.rows.filter(r => !stamped.has(r.k)).reduce((a, r) => a + r.qty, 0), 0);
+const dishes = (list, all) => list.reduce((s, o) => s + o.rows.filter(r => all || !r.done).reduce((a, r) => a + r.qty, 0), 0);
 
 function render(fresh = []) {
     if (gesture) return;
@@ -161,9 +170,9 @@ function render(fresh = []) {
     $('filterBtn').classList.toggle('on', kind !== 'all');
     let list = orders.filter(o => kind === 'all' || (kind === 'takehome' ? o.type === 'takehome' : o.type === kind));
     if (!oldestFirst) list = [...list].reverse();
-    const rush = total > 12;
-    $('rushTag').hidden = !rush;
-    board.className = !list.length ? 'none' : rush ? 'rush' : list.length && list.length <= 2 && total <= 6 ? 'big' : '';
+    const size = dishes(orders, true), rush = size > 12; // ขนาดใบงานนับทุกจานบนจอ จะได้ไม่ขยับไปมาตอนกดเสร็จ
+    $('rushTag').hidden = total <= 12;
+    board.className = !list.length ? 'none' : rush ? 'rush' : list.length && list.length <= 2 && size <= 6 ? 'big' : '';
     if (highlight && !orders.some(o => o.rows.some(r => r.name === highlight))) highlight = null;
     const html = list.map(ticket).join('') || (kind === 'all' ? VT.paw('เคลียร์หมดแล้ว', 'ไม่มีออเดอร์ค้างในซุ้มนี้') : `<div class="empty"><p>ไม่มีออเดอร์${KINDS[kind]}ค้างอยู่</p></div>`);
     if (html !== lastHtml || fresh.length) {
@@ -187,12 +196,12 @@ function ticket(o) {
 }
 
 function row(r) {
-    const done = stamped.has(r.k), k = esc(r.k);
+    const done = r.done, k = esc(r.k), ink = Date.now() - (stampAt.get(r.k) || 0) < 500;
     return `<div class="it ${highlight === r.name ? 'hl' : ''} ${done ? 'done' : ''}" data-k="${k}">
         <button type="button" class="del" tabindex="-1" aria-hidden="true" onclick="cancelRow(this)">${ic('trash', 22)}ยกเลิก</button>
         <div class="in"><button type="button" class="hold" aria-haspopup="menu">${esc(r.name)}${r.qty > 1 ? ` <span class="mono t-stamp">×${r.qty}</span>` : ''}
             ${r.option || r.box ? `<span style="display:block;margin-top:1px">${VT.chips(r.option)}${r.box ? '<span class="box">ใส่กล่อง</span>' : ''}</span>` : ''}${r.note ? `<span class="note">※ ${esc(r.note)}</span>` : ''}</button>
-            ${done ? '<span class="stamp">เสร็จ</span>' : `<button type="button" class="serve" aria-label="เสร็จ ${esc(r.name)}" onclick="serve(this)">${ic('check', 26)}</button>`}</div></div>`;
+            ${done ? `<button type="button" class="stamp ${ink ? 'inked' : ''}" aria-label="${esc(r.name)} เสร็จแล้ว กดเพื่อนำกลับมา" onclick="unserve(this)">เสร็จ</button>` : `<button type="button" class="serve" aria-label="เสร็จ ${esc(r.name)}" onclick="serve(this)">${ic('check', 26)}</button>`}</div></div>`;
 }
 const findRow = k => { for (const o of orders) { const r = o.rows.find(r => r.k === k); if (r) return { o, r }; } return null; };
 const rowOf = el => findRow(el.closest('.it').dataset.k);
@@ -202,45 +211,64 @@ async function setStatus(ids, status) {
     return sb.from('order_items').update({ status, served_at: status === 'served' ? now : null, cancelled_at: status === 'cancel' ? now : null, cancelled_by: status === 'cancel' ? 'kitchen' : null }).in('id', ids);
 }
 
+// บันทึกสถานะ: จอเปลี่ยนทันที ฐานข้อมูลตามมา ถ้าพลาดจอจะกลับไปตามฐานข้อมูล
+async function write(id, status) {
+    local.set(id, status);
+    const q = (writing.get(id) || Promise.resolve()).then(() => setStatus([id], status));
+    writing.set(id, q);
+    const { error } = await q;
+    if (writing.get(id) !== q) return error; // มีการกดใหม่กว่านี้รออยู่
+    writing.delete(id);
+    if (error) local.delete(id);
+    await loadOrders();
+    if (!writing.has(id)) local.delete(id);
+    return error;
+}
 async function serve(btn) {
     const f = rowOf(btn);
-    if (!f || stamped.has(f.r.k)) return;
+    if (!f || f.r.done) return;
     const { o, r } = f;
-    r.ids.forEach(i => busy.add(i));
+    r.done = true; stampAt.set(r.k, Date.now());
     if (navigator.vibrate) navigator.vibrate(12);
-    let undone = false;
-    stamped.set(r.k, setTimeout(() => {
-        const el = document.querySelector(`[data-tk="${o.id}"]`);
-        const last = o.rows.every(x => stamped.has(x.k));
-        if (last && el) { billsDone++; spike(el); }
-        dropRow(o.id, r.k);
-    }, 750));
-    render();
-    const q = setStatus(r.ids, 'served');
-    VT.toast(`${ic('check', 18).replace('class="ic"', 'class="ic" style="display:inline-block;vertical-align:-3px;margin-right:8px"')}<b>${esc(r.name)}</b> เสร็จ · ${esc(o.title)}`, { undo: async () => {
-        undone = true;
-        clearTimeout(stamped.get(r.k)); stamped.delete(r.k);
-        await q; await restore(r.ids);
-        servedToday -= r.qty;
-    } });
-    const { error } = await q;
-    if (error) { clearTimeout(stamped.get(r.k)); stamped.delete(r.k); r.ids.forEach(i => busy.delete(i)); VT.fail('บันทึกไม่สำเร็จ', error); loadOrders(); return; }
-    setTimeout(() => { if (!undone) r.ids.forEach(i => busy.delete(i)); }, 3000);
-    if (undone) return;
+    render(); closeIfDone(o.id);
+    VT.toast(`${ic('check', 18).replace('class="ic"', 'class="ic" style="display:inline-block;vertical-align:-3px;margin-right:8px"')}<b>${esc(r.name)}</b> เสร็จ · ${esc(o.title)}`, { undo: () => bringBack(r.k, r.qty) });
     const before = servedToday; servedToday += r.qty;
     const hit = [50, 100, 150, 200, 300, 400, 500].find(n => before < n && servedToday >= n);
+    const error = await write(r.k, 'served');
+    if (error) { servedToday -= r.qty; stopClosing(o.id); setDone(r.k, false); VT.fail('บันทึกไม่สำเร็จ', error); loadOrders(); return; }
     if (hit) cheer(hit);
 }
-function dropRow(orderId, k) {
-    stamped.delete(k);
-    orders = orders.map(o => o.id === orderId ? { ...o, rows: o.rows.filter(r => r.k !== k) } : o).filter(o => o.rows.length);
-    render();
+// แตะตรา "เสร็จ" = เอากลับมาทำต่อ
+function unserve(btn) {
+    const f = rowOf(btn);
+    if (f && f.r.done && Date.now() - (stampAt.get(f.r.k) || 0) > 500) bringBack(f.r.k, f.r.qty);
 }
+async function bringBack(id, qty) {
+    if (local.get(id) === 'pending') return;
+    const f = findRow(id);
+    if (f && !f.r.done) return; // เอากลับมาแล้ว
+    if (f) { stopClosing(f.o.id); f.r.done = false; if (navigator.vibrate) navigator.vibrate(12); render(); }
+    servedToday -= qty;
+    const error = await write(id, 'pending');
+    if (error) { servedToday += qty; setDone(id, true); VT.fail('เลิกทำไม่สำเร็จ', error); loadOrders(); }
+}
+// เสร็จครบทั้งใบ: ให้เห็นตราครบแป๊บหนึ่ง แล้วค่อยลอยไปเสียบเหล็ก
+function closeIfDone(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o || closing.has(id) || !o.rows.length || o.rows.some(r => !r.done)) return;
+    closing.set(id, setTimeout(() => {
+        const el = document.querySelector(`#board [data-tk="${id}"]`);
+        closing.delete(id);
+        if (el) { billsDone++; spike(el); }
+        orders = orders.filter(x => x.id !== id);
+        render();
+    }, 900));
+}
+function setDone(k, on) { const f = findRow(k); if (f) { f.r.done = on; render(); } }
+function stopClosing(id) { clearTimeout(closing.get(id)); closing.delete(id); }
 async function restore(ids) {
-    const { error } = await setStatus(ids, 'pending');
-    ids.forEach(i => busy.delete(i));
-    if (error) VT.fail('เลิกทำไม่สำเร็จ', error);
-    loadOrders();
+    const bad = (await Promise.all(ids.map(i => write(i, 'pending')))).find(Boolean);
+    if (bad) { VT.fail('เลิกทำไม่สำเร็จ', bad); loadOrders(); }
 }
 async function cancelRow(el) {
     const f = el.r ? el : rowOf(el);
@@ -248,11 +276,11 @@ async function cancelRow(el) {
     const ok = await VT.ask({ title: `ยกเลิก${f.r.name}${f.r.qty > 1 ? ` ×${f.r.qty}` : ''}?`, sub: `${esc(f.o.title)} · ${KINDS[f.o.type]}`, text: 'รายการจะย้ายไปอยู่ในประวัติ ดึงกลับได้ภายหลัง', yes: 'ยกเลิกรายการ', no: 'ไม่ยกเลิก', kind: 'red' });
     lastHtml = '';
     if (!ok) { render(); return; }
-    f.r.ids.forEach(i => busy.add(i));
-    dropRow(f.o.id, f.r.k);
-    const { error } = await setStatus(f.r.ids, 'cancel');
-    if (error) { f.r.ids.forEach(i => busy.delete(i)); VT.fail('ยกเลิกไม่สำเร็จ', error); loadOrders(); return; }
-    VT.toast(`ยกเลิก <b>${esc(f.r.name)}</b> แล้ว`, { undo: () => restore(f.r.ids) });
+    orders = orders.map(o => o.id === f.o.id ? { ...o, rows: o.rows.filter(r => r.k !== f.r.k) } : o).filter(o => o.rows.length);
+    render(); closeIfDone(f.o.id);
+    const error = await write(f.r.k, 'cancel');
+    if (error) { stopClosing(f.o.id); VT.fail('ยกเลิกไม่สำเร็จ', error); loadOrders(); return; }
+    VT.toast(`ยกเลิก <b>${esc(f.r.name)}</b> แล้ว`, { undo: () => restore([f.r.k]) });
 }
 
 // ── กดค้าง = เมนูลัด, ปัดซ้าย = ยกเลิก ──
@@ -305,7 +333,7 @@ function renderBatch() {
     let el = $('batch');
     if (highlight) document.body.dataset.nav = 1; else delete document.body.dataset.nav;
     if (!highlight) { if (el) el.remove(); return; }
-    const rows = orders.flatMap(o => o.rows).filter(r => r.name === highlight && !stamped.has(r.k)), by = {};
+    const rows = orders.flatMap(o => o.rows).filter(r => r.name === highlight && !r.done), by = {};
     rows.forEach(r => { const k = VT.opts(r.option).join(', ') || 'ปกติ'; by[k] = (by[k] || 0) + r.qty; });
     if (!el) { el = document.createElement('div'); el.id = 'batch'; el.setAttribute('role', 'status'); document.body.append(el); }
     el.innerHTML = `<span class="t-stamp"><b class="mono" style="font-size:30px">${rows.reduce((s, r) => s + r.qty, 0)}</b> จาน</span><span class="grow"><b style="display:block;font-weight:600">${esc(highlight)}</b><span class="sm t-dim">${Object.entries(by).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')}</span></span><button type="button" class="ib t-dim" aria-label="เลิกไฮไลต์" onclick="highlight=null;render()">${ic('x', 18)}</button>`;
@@ -449,7 +477,7 @@ async function reopen(id, b) { b.disabled = true; await restore([id]); openHisto
 let reloadT = 0; const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(loadOrders, 250); };
 sb.channel('kds_orders')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, () => { VT.sound.play('new'); reloadSoon(); })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, p => { if (!busy.has(p.new.id)) reloadSoon(); })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'order_items', filter: `kds_station=eq.${STATION}` }, p => { if (!local.has(p.new.id)) reloadSoon(); })
     .subscribe(VT.net.status('kds_orders'));
 sb.channel('kds_meta')
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, reloadSoon)
