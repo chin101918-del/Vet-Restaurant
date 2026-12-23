@@ -274,6 +274,15 @@
             line-height: 1.1;
             letter-spacing: -0.02em;
         }
+        /* นับถอยหลังวันงาน / จุดบอกว่างานผ่านมากี่วัน (วันที่อยู่ใน fair.js) */
+        .fair { margin: clamp(12px, 2vh, 20px) 0 0; color: var(--muted); font-weight: 500; font-size: clamp(17px, 2.2vw, 22px); line-height: 1.4; }
+        .fair b { margin: 0 .12em; color: var(--ink); font: 600 1.5em/1 var(--mono); }
+        .fair small { display: block; margin-top: 2px; font-weight: 400; font-size: 14px; }
+        .fair .dots { display: flex; gap: 10px; margin: 0 0 12px 4px; padding-top: 4px; }
+        .fair .dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--rail); }
+        .fair .dots .past { border-color: var(--brand); background: var(--brand); }
+        .fair .dots .now { border-color: var(--brand); background: var(--brand); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--brand); animation: fairNow 2s ease-in-out infinite; }
+        @keyframes fairNow { 50% { box-shadow: 0 0 0 3px var(--bg), 0 0 0 7px var(--brand); } }
         .rack {
             margin-top: clamp(36px, 8vh, 88px);
             display: flex;
@@ -509,6 +518,7 @@
             :root { --key-h: 50px; }
             .title { margin-top: 28px; }
             .rack { margin-top: 28px; }
+            .fair { margin-top: 8px; }
         }
         /* Landscape phones: slip and keypad side by side, everything shorter */
         @media (orientation: landscape) and (max-height: 520px) {
@@ -649,6 +659,7 @@
             .key, .booth { border: 1px solid CanvasText; }
         }
     </style>
+    <script src="./fair.js"></script>
 </head>
 <body>
 <div class="app">
@@ -667,6 +678,7 @@
         <section class="view" id="viewRoles" aria-labelledby="rolesTitle">
             <div class="roles-inner">
             <h1 class="title" id="rolesTitle">วันนี้ใครเข้าซุ้ม?</h1>
+            <div class="fair" id="fair" hidden></div>
 
             <nav class="rack" aria-label="เลือกหน้าที่">
                 <div class="slot">
@@ -899,7 +911,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const now = new Date();
         document.getElementById('today').textContent =
             now.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+        paintFair();
         if (window.__applyTheme) window.__applyTheme();
+    }
+    let fairHtml = '';
+    function paintFair() {
+        if (typeof FAIR === 'undefined') return;
+        const f = FAIR.now(), el = document.getElementById('fair');
+        const html = f.phase === 'before' ? `อีก <b>${f.toStart}</b> วัน ถึงวันงาน`
+            : f.phase === 'on' ? `<div class="dots" role="img" aria-label="วันที่ ${f.n} จาก ${f.total} วัน">${Array.from({ length: f.total }, (_, i) => `<i class="${i + 1 < f.n ? 'past' : i + 1 === f.n ? 'now' : ''}"></i>`).join('')}</div>${FAIR.name} ${f.toEnd ? `จบใน <b>${f.toEnd}</b> วัน` : 'วันสุดท้ายแล้ว'}<small>${f.n > 1 ? `ผ่านมาแล้ว ${f.n - 1} วัน จาก ${f.total} วัน` : `วันแรกของงาน จาก ${f.total} วัน`}</small>`
+            : f.toEnd >= -7 ? `${FAIR.name} จบแล้ว ขอบคุณทุกคน` : '';
+        if (html !== fairHtml) { el.innerHTML = fairHtml = html; el.hidden = !html; }
     }
     tick();
     setTimeout(() => { tick(); setInterval(tick, 60000); }, (60 - new Date().getSeconds()) * 1000);
@@ -929,6 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let animating = false;
 
     const rolesTitle = document.getElementById('rolesTitle');
+    const fairEl     = document.getElementById('fair');
     const pinHang    = views.pin.querySelector('.pin-slip .hang');
     const pinRail    = views.pin.querySelector('.pin-slip .rail');
     const pinBack    = views.pin.querySelector('[data-back]');
@@ -1038,7 +1061,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!motionOK()) { showView('pin', pinRoleEl); return; }
         animating = true;
         const others = tickets.filter(t => t !== ticket);
-        dropOut([rolesTitle, ...others], { y: 14, dur: 180 });
+        dropOut([rolesTitle, fairEl, ...others], { y: 14, dur: 180 });
         ticket.animate([{ translate: '0 0' }, { translate: '0 16px' }], { duration: 170, easing: EASE, fill: 'forwards' });
         await wait(150);
 
@@ -1087,7 +1110,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         showView('roles');
         resetAnims(views.roles);
-        staggerIn([rolesTitle, ...tickets.filter(t => t !== target)], { delay: 120, step: 40, y: 14 });
+        staggerIn([rolesTitle, fairEl, ...tickets.filter(t => t !== target)], { delay: 120, step: 40, y: 14 });
         await fly(snap, target.querySelector('.hang'), 460);
 
         resetAnims(views[from]);

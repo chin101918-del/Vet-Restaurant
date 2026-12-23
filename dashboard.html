@@ -15,6 +15,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
     <script src="./vetres.js"></script>
+    <script src="./fair.js"></script>
     <style>
         body { display: flex; flex-direction: column; }
         header { display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 20px 10px 12px; }
@@ -80,7 +81,9 @@ const utc = s => new Date(D(s).getTime() - 7 * 3600e3).toISOString();
 const num = n => Math.round(n || 0).toLocaleString('th-TH');
 
 // ═══ สถานะหน้า ═══
-const S = { tab: 'overview', start: add(today(), -7), day: 7, trend: 'rev', st: 'rev', an: 'head', heat: 'rev', sdTab: 't', sdMet: 'rev', hs: null, hs2: null, cost: 0 };
+// เปิดมาเจอช่วงวันงานเสมอ: ก่อนงานดูวันแรก ระหว่างงานดูวันนี้ จบแล้วดูเฉลี่ยทั้งงาน
+const fairDay = () => ({ before: 0, on: FAIR.now().n - 1, after: -1 })[FAIR.now().phase];
+const S = { tab: 'overview', start: FAIR.start, day: fairDay(), trend: 'rev', st: 'rev', an: 'head', heat: 'rev', sdTab: 't', sdMet: 'rev', hs: null, hs2: null, cost: 0 };
 let raw = {}, sum = {}, tablesMeta = [], station = null; // raw[วัน] = { items, orders, sessions }
 const dates = () => Array.from({ length: 8 }, (_, i) => add(S.start, i)), prevDates = () => dates().map(d => add(d, -8));
 const BOX_NAME = 'ค่ากล่องกลับบ้าน';
@@ -168,7 +171,7 @@ function overview() {
     return `<div class="ov"><div class="hang"><section class="paper slip" aria-label="ใบสรุปยอด">
         <div><h1 style="font:600 20px/1.3 var(--sans)">${isAvg() || ds[S.day] !== today() ? 'ภาพรวมร้าน' : `ภาพรวมร้าน${greet}`}</h1><p class="t-dim" style="font-size:15px">${dayName()}</p>
             <div class="mono" style="margin-top:14px;font-size:44px;line-height:1;font-weight:600;letter-spacing:-.03em">${baht(c.net)}</div>
-            <div class="row t-dim" style="margin-top:12px;font-size:15px">${tr(c.net, p.net, 0, 14)}<span>${c.net ? isAvg() ? 'จาก 8 วันก่อน' : 'จากวันก่อน' : 'ยังไม่มียอด'}</span></div>
+            <div class="row t-dim" style="margin-top:12px;font-size:15px">${tr(c.net, p.net, 0, 14)}<span>${c.net ? isAvg() ? 'จาก 8 วันก่อน' : 'จากวันก่อน' : FAIR.now().phase === 'before' && S.start === FAIR.start ? `อีก ${FAIR.now().toStart} วัน ถึงวันงาน` : 'ยังไม่มียอด'}</span></div>
             <div class="row" style="margin-top:12px;font-size:17px;font-weight:500"><span>${num(c.bills)} บิล</span>${tr(c.bills, p.bills)}</div>
             ${c.boxes ? `<div class="sm t-dim" style="margin-top:4px">รวมค่ากล่อง ${baht(c.box)} · ${num(c.boxes)} กล่อง</div>` : ''}</div>
         <div class="dash" style="padding-top:10px">${pay.map(([a, b, v, o]) => `<div class="pay"><span>${a} <span class="t-dim">${b}</span></span><span class="mono">${num(v)}</span><span style="text-align:right">${tr(v, o, 0, 12)}</span></div>`).join('')}</div>
@@ -180,7 +183,7 @@ function overview() {
         <section class="sheet"><div class="between hd"><h2>รายได้ 8 วัน</h2><span class="sm t-dim"><span class="sq" style="background:var(--c1)"></span>เงินสด&emsp;<span class="sq" style="background:var(--c2)"></span>เงินโอน</span></div><div class="bars">${week.map((d, i) => { const a = d.pay[0] + d.pay[2], b = d.pay[1] + d.pay[3], on = isAvg() || S.day === i; return `<button type="button" class="bar" aria-label="${full(ds[i])} เงินสด ${num(a)} เงินโอน ${num(b)}" onclick="set({day:${i},hs:null,hs2:null})" style="${S.day === i ? 'color:var(--print)' : ''}"><span class="col"><span style="margin-bottom:5px">${d.net ? (d.net / 1000).toFixed(1) + 'k' : '–'}</span><i style="height:${b / wm * 78}%;border-radius:4px 4px 0 0;background:var(--c2);opacity:${on ? 1 : .42}"></i><i style="height:${a / wm * 78}%;margin-top:${a && b ? 2 : 0}px;background:var(--c1);opacity:${on ? 1 : .42}"></i></span><span class="x" style="font-size:13px">${D(ds[i]).getUTCDate()}</span></button>`; }).join('')}</div></section>
         <section class="sheet"><div class="between hd"><h2>แยกประเภท</h2></div><div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:8px">${[['ทานที่ร้าน', c.pay[0] + c.pay[1]], ['กลับบ้าน', c.pay[2] + c.pay[3]], ['พนักงาน', c.staff]].map(([t, v]) => { const pc = c.net ? Math.round(v / c.net * 100) : 0; return `<div><div class="between" style="font-size:15px"><span>${t}</span><span class="mono sm t-dim">${pc}%</span></div><div class="mono" style="margin:1px 0 6px;font-size:18px;font-weight:600">${baht(v)}</div><div class="meter" aria-hidden="true"><i style="width:${pc}%"></i></div></div>`; }).join('')}</div></section>
     </div>
-    <section class="sheet"><div class="between hd"><h2>ตามช่วงเวลา</h2>${seg('trend', [['rev', 'รายได้'], ['bill', 'จำนวนบิล']], 'ดูเป็น')}</div>${c.net ? line(S.trend === 'rev' ? c.hr : c.hb, S.trend === 'rev' ? baht : v => `${num(v)} บิล`, 'hs', c) : none(ds[S.day] === today() ? 'ยังไม่มียอดของวันนี้' : 'วันนี้ไม่มียอด')}</section></div></div>`;
+    <section class="sheet"><div class="between hd"><h2>ตามช่วงเวลา</h2>${seg('trend', [['rev', 'รายได้'], ['bill', 'จำนวนบิล']], 'ดูเป็น')}</div>${c.net ? line(S.trend === 'rev' ? c.hr : c.hb, S.trend === 'rev' ? baht : v => `${num(v)} บิล`, 'hs', c) : none(ds[S.day] === today() ? 'ยังไม่มียอดของวันนี้' : (isAvg() ? ds[0] : ds[S.day]) > today() ? 'ยังไม่ถึงวันนี้' : 'วันนี้ไม่มียอด')}</section></div></div>`;
 }
 // กราฟเส้นรายชั่วโมง แตะเพื่อดูค่า
 function line(vals, show, key, c) {
@@ -245,10 +248,10 @@ function openRange() {
     const w = VT.dialog({ title: 'เลือกวันแรก', sub: 'ระบบจะนับต่อให้ครบ 8 วัน', width: 420, body: '<div id="cal"></div>' });
     const draw = () => {
         const end = add(pick, 7), m = y.getUTCMonth(), dim = new Date(Date.UTC(y.getUTCFullYear(), m + 1, 0)).getUTCDate(), pre = y.toISOString().slice(0, 8);
-        $('cal').innerHTML = `<div class="between"><button type="button" class="ib" data-m="-1" aria-label="เดือนก่อน">${ic('left', 18)}</button><b style="font-weight:600">${ML[m]} ${y.getUTCFullYear() + 543}</b><button type="button" class="ib" data-m="1" aria-label="เดือนถัดไป">${ic('right', 18)}</button></div><div class="cal">${['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<span class="xs t-dim" style="padding:6px 0">${d}</span>`).join('')}${'<span></span>'.repeat(y.getUTCDay())}${Array.from({ length: dim }, (_, i) => { const d = pre + String(i + 1).padStart(2, '0'), a = d === pick, z = d === end; return `<button type="button" data-d="${d}" aria-label="${sh(d)}" style="${a || z ? `background:var(--stamp);color:var(--onstamp);border-radius:${a ? '10px 0 0 10px' : '0 10px 10px 0'}` : d > pick && d < end ? 'background:var(--stampsoft);color:var(--stamp);border-radius:0' : ''}">${i + 1}</button>`; }).join('')}</div><div class="between" style="margin-top:16px"><b style="font-weight:500;font-size:17px">${span(pick, end)}</b><button type="button" class="btn prim" data-ok>ดูช่วงนี้</button></div><button type="button" class="btn bare block" data-now style="margin-top:6px">8 วันล่าสุด</button>`;
+        $('cal').innerHTML = `<div class="between"><button type="button" class="ib" data-m="-1" aria-label="เดือนก่อน">${ic('left', 18)}</button><b style="font-weight:600">${ML[m]} ${y.getUTCFullYear() + 543}</b><button type="button" class="ib" data-m="1" aria-label="เดือนถัดไป">${ic('right', 18)}</button></div><div class="cal">${['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<span class="xs t-dim" style="padding:6px 0">${d}</span>`).join('')}${'<span></span>'.repeat(y.getUTCDay())}${Array.from({ length: dim }, (_, i) => { const d = pre + String(i + 1).padStart(2, '0'), a = d === pick, z = d === end; return `<button type="button" data-d="${d}" aria-label="${sh(d)}" style="${a || z ? `background:var(--stamp);color:var(--onstamp);border-radius:${a ? '10px 0 0 10px' : '0 10px 10px 0'}` : d > pick && d < end ? 'background:var(--stampsoft);color:var(--stamp);border-radius:0' : ''}">${i + 1}</button>`; }).join('')}</div><div class="between" style="margin-top:16px"><b style="font-weight:500;font-size:17px">${span(pick, end)}</b><button type="button" class="btn prim" data-ok>ดูช่วงนี้</button></div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn bare grow" data-fair>${FAIR.name}</button><button type="button" class="btn bare grow" data-now>8 วันล่าสุด</button></div>`;
     };
     draw();
-    $('cal').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { y.setUTCMonth(y.getUTCMonth() + +b.dataset.m); draw(); } else if (b.dataset.d) { pick = b.dataset.d; draw(); } else { if ('now' in b.dataset) pick = add(today(), -7); VT.closeDialog(); Object.assign(S, { start: pick, day: 7, hs: null, hs2: null }); render(); load(); } };
+    $('cal').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { y.setUTCMonth(y.getUTCMonth() + +b.dataset.m); draw(); } else if (b.dataset.d) { pick = b.dataset.d; draw(); } else { if ('now' in b.dataset) pick = add(today(), -7); if ('fair' in b.dataset) pick = FAIR.start; VT.closeDialog(); Object.assign(S, { start: pick, day: pick === FAIR.start ? fairDay() : 7, hs: null, hs2: null }); render(); load(); } };
 }
 
 // ═══ รายงาน PDF (บันทึกข้อความ) ═══
