@@ -393,7 +393,8 @@ begin
   if current_user <> 'anon' then return new; end if; -- ฟังก์ชันของระบบ/ผู้ดูแลฐานข้อมูล
   v_role := public.vt_role();
   if v_role = 'admin' then return new; end if;
-  v_ok := case tg_table_name when 'menus' then array['status','stock_left'] when 'option_items' then array['status']
+  -- menus.kds_station เป็นคอลัมน์คำนวณ ค่าใน new ยังว่างตอน before trigger จึงต้องข้าม (ต้นทาง station_th ยังถูกตรวจ)
+  v_ok := case tg_table_name when 'menus' then array['status','stock_left','kds_station'] when 'option_items' then array['status']
     when 'order_items' then case v_role when 'kds' then array['status','served_at','cancelled_at','cancelled_by']
       when 'staff' then array['status','served_at','cancelled_at','cancelled_by','picked_at','option','note','is_takehome','takehome_surcharge','total_price','is_printed'] else '{}' end else '{}' end;
   if (to_jsonb(new) - v_ok) is distinct from (to_jsonb(old) - v_ok) then raise exception 'ไม่มีสิทธิ์แก้ข้อมูลส่วนนี้' using errcode = '42501'; end if;
