@@ -61,16 +61,7 @@
         #cheer { position: fixed; left: 18px; bottom: -30px; z-index: 45; width: 130px; height: 150px; pointer-events: none; animation: pawUp .7s cubic-bezier(.3,1.3,.5,1) both; } @keyframes pawUp { 0% { transform: translateY(110%) rotate(18deg); } 70% { transform: translateY(-6%) rotate(14deg); } 100% { transform: rotate(16deg); } }
         #cheerCard { position: fixed; left: 160px; bottom: 60px; z-index: 45; padding: 14px 20px; border-radius: 12px; background: var(--paper); color: var(--print); box-shadow: 0 12px 30px var(--shadow); font: 600 18px var(--sans); }
 
-        /* เหล็กเสียบบิล: จานสุดท้ายเสร็จ บิลบินไปเสียบ */
-        /* บิลเสียบเหล็ก: แท่นค้างไว้ บิลลอยมาเสียบทีละใบ ต่อกันได้ไม่จำกัด */
-        #spike { position: fixed; right: 48px; bottom: 0; z-index: 46; width: 260px; height: 320px; pointer-events: none; }
-        #spike svg.rod { position: absolute; inset: 0; display: block; fill: var(--muted); }
-        #spike .one { position: absolute; inset: 0; transition: translate .2s ease-out; } #spike .bill { position: absolute; }
-        #spike .bill .tk { margin: 0; opacity: 1 !important; } #spike .bill * { animation: none !important; }
-        #spike .cnt { position: absolute; left: 50%; bottom: 288px; z-index: 999; translate: -50% 0; color: var(--ink); font: 500 14px/1.3 var(--sans); white-space: nowrap; text-align: center; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg), 0 0 14px var(--bg); }
-        #spike .cnt b { font: 600 17px/1 var(--mono); }
-        @media (max-width: 640px) { #spike { right: 8px; } }
-        @media (prefers-reduced-motion: reduce) { #spike, #cheer { display: none; } }
+        @media (prefers-reduced-motion: reduce) { #cheer { display: none; } }
     </style>
 </head>
 <body class="vt">
@@ -134,8 +125,8 @@ async function loadOrders() {
         t.rows.get(k).push({ k: i.id, done: st === 'served', menuId: i.menu_id, name: i.item_name_th, option: i.option, note: i.note, box: i.is_takehome && o.order_type !== 'takehome', qty: i.quantity || 1 });
     });
     orders = [...map.values()].map(t => ({ ...t, rows: [...t.rows.values()].flat() })).filter(o => closing.has(o.id) || o.rows.some(r => !r.done)).sort((a, b) => new Date(a.at) - new Date(b.at));
-    if (doneDay.valueOf() !== VT.dayStart().valueOf()) { doneDay = VT.dayStart(); doneBills.clear(); servedToday = 0; }
-    orders.forEach(o => { if (!closing.has(o.id)) uncount(o.id); });
+    if (doneDay.valueOf() !== VT.dayStart().valueOf()) { doneDay = VT.dayStart(); rack.sync([]); servedToday = 0; }
+    orders.forEach(o => { if (!closing.has(o.id)) rack.back(o.id); });
     const fresh = seen ? orders.filter(o => !seen.has(o.id)).map(o => o.id) : [];
     seen = new Set([...(seen || []), ...orders.map(o => o.id)]);
     fresh.forEach(id => { newOrders.add(id); setTimeout(() => { newOrders.delete(id); render(); }, 20000); });
@@ -255,8 +246,7 @@ function closeIfDone(id) {
     closing.set(id, setTimeout(() => {
         const el = document.querySelector(`#board [data-tk="${id}"]`);
         closing.delete(id);
-        doneBills.add(id);
-        if (el) spike(el, id);
+        rack.fly(el, id, $('board').className === 'none' ? '' : $('board').className);
         orders = orders.filter(x => x.id !== id);
         render();
     }, 550));
@@ -343,56 +333,8 @@ function openFilter(btn) {
 }
 
 // ── บิลเสร็จ / ฉลองยอด ──
-const FLY = 950, HOLD = 1500; // เวลาบิลลอยไปเสียบ / แท่นค้างหลังใบสุดท้าย
-const ROD = '<path d="M130 40 L132.6 56 V298 H127.4 V56 Z"/>', rodSvg = (x, st = '') => `<svg class="rod" viewBox="0 0 260 320" width="260" height="320" ${st}>${x}</svg>`;
-let stand = null, standT = 0, standMove = null, spikeN = 0, flying = 0;
-const doneBills = new Set(); // บิลที่ปิดครบวันนี้ นับตามใบ กดกลับแล้วปิดใหม่ก็ยังเป็นใบเดิม
+const rack = VT.rack(n => `ทำไปแล้ว <b>${n}</b> บิล`); // กดกลับแล้วปิดใหม่ก็ยังนับเป็นใบเดิม
 let doneDay = VT.dayStart();
-function moveStand(show) {
-    if (standMove) standMove.onfinish = null;
-    const now = getComputedStyle(stand).transform, at = stand.hidden ? 'translateY(340px)' : now === 'none' ? 'none' : now;
-    stand.hidden = false;
-    if (standMove) standMove.cancel();
-    standMove = stand.animate([{ transform: at }, { transform: show ? 'none' : 'translateY(340px)' }], { duration: show ? 220 : 320, easing: show ? 'ease-out' : 'cubic-bezier(.5,0,.9,.5)', fill: 'both' });
-    if (!show) standMove.onfinish = () => { stand.hidden = true; };
-}
-function countLabel() { if (stand) stand.querySelector('.cnt').innerHTML = `ทำไปแล้ว <b>${doneBills.size - flying}</b> บิล`; } // ไม่นับใบที่ยังลอยอยู่
-function spike(el, id) { // ใบงานใบจริงย่อตัวลอยไปเสียบทับใบก่อนหน้า
-    if (VT.still()) return;
-    if (!stand) {
-        stand = document.createElement('div'); stand.id = 'spike'; stand.hidden = true; stand.inert = true; stand.setAttribute('aria-hidden', 'true');
-        stand.innerHTML = rodSvg(ROD + '<rect x="116" y="290" width="28" height="14" rx="3"/><rect x="55" y="302" width="150" height="18" rx="5"/>') + '<div class="cnt"></div>';
-        document.body.append(stand);
-    }
-    clearTimeout(standT);
-    flying++;
-    if (stand.hidden) { countLabel(); stand.querySelector('.cnt').style.opacity = 0; }
-    moveStand(true);
-    const b = el.getBoundingClientRect(), copy = el.cloneNode(true), mode = $('board').className === 'none' ? '' : $('board').className;
-    copy.removeAttribute('data-tk'); copy.removeAttribute('style'); copy.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-    // รูเสียบอยู่กลางใบ แต่ถ้าใบยาวให้อยู่ค่อนบน ปลายเหล็กจะได้โผล่เสมอ
-    const k = Math.min(190 / b.width, 215 / b.height), hole = Math.min(b.height / 2, 75 / k), rot = [4, -5, 6, -8][spikeN % 4], gap = innerWidth <= 640 ? 8 : 48;
-    const one = document.createElement('div'); one.className = 'one'; one.dataset.bill = id; one.style.zIndex = ++spikeN;
-    one.innerHTML = `<div class="bill ${mode}" style="left:${130 - b.width / 2}px;top:${150 - hole}px;width:${b.width}px;transform-origin:50% ${hole}px">${copy.outerHTML}</div>${rodSvg(ROD, 'style="clip-path:inset(0 0 170px 0)"')}`;
-    stand.append(one);
-    const on = (x, y, a = rot, z = k) => `translate(${x}px,${y}px) rotate(${a}deg) scale(${z})`;
-    const fly = one.firstChild.animate([
-        { transform: on(b.left + b.width / 2 - (innerWidth - gap - 130), b.top + hole - (innerHeight - 170), 0, 1), easing: 'cubic-bezier(.4,0,.2,1)' },
-        { offset: .6, transform: on(0, -122), easing: 'cubic-bezier(.5,0,.8,.6)' }, { offset: .8, transform: on(0, 0) }, { offset: .9, transform: on(0, -5) }, { transform: on(0, 0) }], { duration: FLY, fill: 'both' });
-    one.lastChild.animate([{ clipPath: 'inset(0 0 292px 0)' }, { offset: .6, clipPath: 'inset(0 0 292px 0)', easing: 'cubic-bezier(.5,0,.8,.6)' }, { offset: .8, clipPath: 'inset(0 0 170px 0)' }, { clipPath: 'inset(0 0 170px 0)' }], { duration: FLY, fill: 'both' });
-    setTimeout(() => { // จังหวะเสียบ: ใบเก่าถูกกดลง ตัวเลขเปลี่ยน
-        const all = [...stand.querySelectorAll('.one')], below = all.filter(x => +x.style.zIndex < +one.style.zIndex);
-        below.forEach((x, i) => { x.style.translate = `0 ${12 * Math.min(3, below.length - i)}px`; });
-        flying--; countLabel(); stand.querySelector('.cnt').style.opacity = 1;
-    }, FLY * .8);
-    fly.finished.then(() => { const all = [...stand.querySelectorAll('.one')]; all.slice(0, -4).forEach(x => x.remove()); }).catch(() => {});
-    standT = setTimeout(() => moveStand(false), FLY + HOLD);
-}
-// บิลถูกดึงกลับมาทำต่อ: ไม่นับ และเอาออกจากแท่น
-function uncount(id) {
-    if (!doneBills.delete(id)) return;
-    if (stand) { stand.querySelectorAll(`[data-bill="${id}"]`).forEach(x => x.remove()); countLabel(); }
-}
 function cheer(n) {
     const a = document.createElement('div'), c = document.createElement('div');
     a.id = 'cheer'; a.innerHTML = VT_PAW; c.id = 'cheerCard'; c.setAttribute('role', 'status'); c.innerHTML = `ครบ <span class="mono t-stamp">${n}</span> จานแล้ว!<span class="sm t-dim" style="display:block;font-weight:400">ซุ้ม${esc(STATION)}วันนี้</span>`;
@@ -530,8 +472,8 @@ sb.from('order_items').select('id', { count: 'exact', head: true }).eq('kds_stat
 // บิลที่ปิดครบแล้ววันนี้ (เปิดหน้าใหม่ก็นับต่อ)
 VT.all(() => sb.from('order_items').select('id, order_id, status').eq('kds_station', STATION).in('status', ['served', 'pending']).gte('created_at', VT.dayStart()).order('id')).then(({ data }) => {
     const open = new Set(data.filter(i => i.status === 'pending').map(i => i.order_id));
-    data.forEach(i => { if (!open.has(i.order_id)) doneBills.add(i.order_id); });
-    countLabel();
+    data.forEach(i => { if (!open.has(i.order_id)) rack.done.add(i.order_id); });
+    rack.paint();
 });
 setInterval(render, 10000);
 </script>

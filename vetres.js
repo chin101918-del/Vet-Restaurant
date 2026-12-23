@@ -163,6 +163,67 @@ const VT = {
         }
     },
 
+    // ── แท่นเหล็กเสียบบิล ── const r = VT.rack(n => `ทำไปแล้ว <b>${n}</b> บิล`)
+    // r.fly(el, id, cls) ใบจริงย่อตัวลอยไปเสียบ · r.back(id) ดึงใบกลับ · r.sync(ids) ตั้งยอดจากฐานข้อมูล
+    racks: [],
+    rack(label) {
+        const FLY = 950, HOLD = 1500, OUT = 340; // เวลาบิลลอยไปเสียบ / แท่นค้างหลังใบสุดท้าย / ระยะเลื่อนลงให้พ้นจอ
+        const ROD = '<path d="M130 40 L132.6 56 V298 H127.4 V56 Z"/>', svg = (x, st = '') => `<svg class="rk-rod" viewBox="0 0 260 320" width="260" height="320" ${st}>${x}</svg>`;
+        const done = new Set(), air = new Set(); // บิลที่ปิดแล้ววันนี้ (นับตามใบ) / ใบที่ยังลอยอยู่ ยังไม่นับ
+        let el = null, timer = 0, move = null, n = 0;
+        const papers = () => [...el.querySelectorAll('.rk-one')], down = () => `translateY(${OUT + (parseFloat(getComputedStyle(el).bottom) || 0)}px)`;
+        const paint = () => { if (el) el.querySelector('.rk-cnt').innerHTML = label([...done].filter(x => !air.has(x)).length); };
+        const slide = show => {
+            if (move) move.onfinish = null;
+            const now = getComputedStyle(el).transform, at = el.hidden ? down() : now === 'none' ? 'none' : now;
+            el.hidden = false;
+            if (move) move.cancel();
+            move = el.animate([{ transform: at }, { transform: show ? 'none' : down() }], { duration: show ? 220 : 320, easing: show ? 'ease-out' : 'cubic-bezier(.5,0,.9,.5)', fill: 'both' });
+            if (!show) move.onfinish = () => { el.hidden = true; };
+        };
+        const me = {
+            done, paint,
+            hide() { if (el && !el.hidden) { clearTimeout(timer); if (move) { move.onfinish = null; move.cancel(); move = null; } el.hidden = true; } },
+            sync(ids) { done.clear(); ids.forEach(x => done.add(x)); air.forEach(x => done.add(x)); paint(); },
+            back(id) { if (!done.delete(id)) return; air.delete(id); if (el) { papers().filter(x => x.dataset.bill === id).forEach(x => x.remove()); paint(); } },
+            fly(src, id, cls = '') {
+                done.add(id);
+                if (!src || VT.still()) return paint();
+                VT.racks.forEach(r => { if (r !== me) r.hide(); }); // แท่นเดียวต่อจอ
+                if (!el) {
+                    el = document.createElement('div'); el.className = 'rack'; el.hidden = true; el.inert = true; el.setAttribute('aria-hidden', 'true');
+                    el.innerHTML = svg(ROD + '<rect x="116" y="290" width="28" height="14" rx="3"/><rect x="55" y="302" width="150" height="18" rx="5"/>') + '<div class="rk-cnt"></div>';
+                    document.body.append(el);
+                }
+                clearTimeout(timer);
+                air.add(id);
+                if (el.hidden) { paint(); el.querySelector('.rk-cnt').style.opacity = 0; }
+                slide(true);
+                const b = src.getBoundingClientRect(), copy = src.cloneNode(true), css = getComputedStyle(el), cx = innerWidth - parseFloat(css.right) - 130, cy = innerHeight - parseFloat(css.bottom) - 170;
+                copy.removeAttribute('data-tk'); copy.removeAttribute('style'); copy.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+                // รูเสียบอยู่กลางใบ แต่ถ้าใบยาวให้อยู่ค่อนบน ปลายเหล็กจะได้โผล่เสมอ
+                const k = Math.min(190 / b.width, 215 / b.height), hole = Math.min(b.height / 2, 75 / k), rot = [4, -5, 6, -8][n % 4];
+                const one = document.createElement('div'); one.className = 'rk-one'; one.dataset.bill = id; one.style.zIndex = ++n;
+                one.innerHTML = `<div class="rk-bill" style="left:${130 - b.width / 2}px;top:${150 - hole}px;width:${b.width}px;transform-origin:50% ${hole}px"><div class="${cls}">${copy.outerHTML}</div></div>${svg(ROD, 'style="clip-path:inset(0 0 170px 0)"')}`;
+                el.append(one);
+                const on = (x, y, a = rot, z = k) => `translate(${x}px,${y}px) rotate(${a}deg) scale(${z})`;
+                const fly = one.firstChild.animate([
+                    { transform: on(b.left + b.width / 2 - cx, b.top + hole - cy, 0, 1), easing: 'cubic-bezier(.4,0,.2,1)' },
+                    { offset: .6, transform: on(0, -122), easing: 'cubic-bezier(.5,0,.8,.6)' }, { offset: .8, transform: on(0, 0) }, { offset: .9, transform: on(0, -5) }, { transform: on(0, 0) }], { duration: FLY, fill: 'both' });
+                one.lastChild.animate([{ clipPath: 'inset(0 0 292px 0)' }, { offset: .6, clipPath: 'inset(0 0 292px 0)', easing: 'cubic-bezier(.5,0,.8,.6)' }, { offset: .8, clipPath: 'inset(0 0 170px 0)' }, { clipPath: 'inset(0 0 170px 0)' }], { duration: FLY, fill: 'both' });
+                setTimeout(() => { // จังหวะเสียบ: ใบเก่าถูกกดลง ตัวเลขเปลี่ยน
+                    const below = papers().filter(x => +x.style.zIndex < +one.style.zIndex);
+                    below.forEach((x, i) => { x.style.translate = `0 ${12 * Math.min(3, below.length - i)}px`; });
+                    air.delete(id); paint(); el.querySelector('.rk-cnt').style.opacity = 1;
+                }, FLY * .8);
+                fly.finished.then(() => papers().slice(0, -4).forEach(x => x.remove())).catch(() => {});
+                timer = setTimeout(() => slide(false), FLY + HOLD);
+            }
+        };
+        VT.racks.push(me);
+        return me;
+    },
+
     // ── ลิงก์ + QR ──
     links: {
         discord: { title: 'Discord', icon: 'chat', url: 'https://discord.gg/UzdybfaSc' },

@@ -38,7 +38,7 @@
         #ghost { position: fixed; z-index: 80; pointer-events: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--stamp); color: var(--onstamp); box-shadow: 0 14px 28px var(--shadow); opacity: .94; }
         /* การ์ดออเดอร์ */
         .cards { columns: 330px 3; column-gap: 22px; } .cards > .hang { break-inside: avoid; margin-bottom: 22px; }
-        .cards h2 { font: 600 24px/1.2 var(--sans); overflow-wrap: anywhere; }
+        .cards h2, .rack h2 { font: 600 24px/1.2 var(--sans); overflow-wrap: anywhere; }
         .vt .ln { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 0; border: 0; border-top: 1px dashed var(--perf); background: transparent; text-align: left; color: var(--print); font: 500 17px/1.35 var(--sans); }
         .ln.off { color: var(--dim); text-decoration: line-through; }
         .pick { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1.5px solid var(--line); color: var(--dim); font: 500 14px var(--sans); white-space: nowrap; }
@@ -56,9 +56,10 @@
         .vt .bub { pointer-events: auto; max-width: min(360px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 10px 28px var(--shadow); color: var(--print); font: 400 16px/1.45 var(--sans); text-align: left; animation: vtUp .25s; }
         .bub::before { content: ''; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 5px; background: var(--c); }
         #pawNew { position: fixed; left: 14px; bottom: -34px; z-index: 40; width: 110px; height: 130px; pointer-events: none; animation: pawNew 2.6s both; } @keyframes pawNew { 0%, 100% { transform: translateY(110%) rotate(14deg); } 18%, 82% { transform: rotate(14deg); } 30%, 50% { transform: rotate(4deg); } 40%, 60% { transform: rotate(22deg); } }
+        @media (max-width: 1100px) { .rack { bottom: calc(92px + env(safe-area-inset-bottom)); } } @media (max-width: 640px) { .rack { bottom: calc(172px + env(safe-area-inset-bottom)); } } /* จอแคบ: ตั้งแท่นไว้เหนือแถบล่าง มือถือเหนือแถบเลิกทำด้วย */
         /* เช็คบิล */
-        #paid { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: var(--scrim); animation: vtFade .15s; } #paid .paper { width: 300px; padding: 30px 24px 40px; text-align: center; }
-        #paid b { display: inline-block; margin-top: 16px; padding: 8px 22px; border: 3px solid var(--ok); outline: 1.5px solid var(--ok); outline-offset: -8px; border-radius: 10px; color: var(--ok); font: 600 26px var(--sans); transform: rotate(-9deg); animation: paid .4s cubic-bezier(.3,1.4,.5,1) .15s both; } @keyframes paid { from { transform: rotate(-9deg) scale(2.4); opacity: 0; } }
+        #paid { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: var(--scrim); animation: vtFade .15s; } .slip .paper { width: 300px; padding: 30px 24px 40px; text-align: center; }
+        .slip b { display: inline-block; margin-top: 16px; padding: 8px 22px; border: 3px solid var(--ok); outline: 1.5px solid var(--ok); outline-offset: -8px; border-radius: 10px; color: var(--ok); font: 600 26px var(--sans); transform: rotate(-9deg); animation: paid .4s cubic-bezier(.3,1.4,.5,1) .15s both; } @keyframes paid { from { transform: rotate(-9deg) scale(2.4); opacity: 0; } }
         .pax { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .vt .pax button { min-height: 58px; border: 1px solid var(--fline); border-radius: 8px; background: var(--field); color: var(--print); font: 600 20px var(--mono); } .vt .pax button[aria-pressed=true] { background: var(--stamp); border-color: var(--stamp); color: var(--onstamp); }
         .sumr { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 34px; color: var(--dim); }
         @media (max-width: 760px) { header { padding-left: 6px; padding-right: 10px; } .brand small, .brand span span, #histBtn span { display: none; } main { padding-inline: 12px; } .vt nav.dock { left: 10px; transform: none; gap: 0; } .vt nav.dock button { padding: 0 11px; gap: 6px; font-size: 14px; } .vt .tbl { touch-action: pan-y; } .vt #bell { width: 54px; height: 54px; } .vt nav.dock button .n { display: none; } .vt #bell { right: 12px; } #bubbles { right: 12px; } }
@@ -474,6 +475,17 @@ function changeDiscount(kind, id, now) {
     };
 }
 
+// ═══ แท่นเหล็ก: บิลที่รับเงินแล้ว / ออเดอร์ที่ส่งมอบแล้ว ═══
+const paidRack = VT.rack(n => `เช็คบิลแล้ว <b>${n}</b> บิล`), thRack = VT.rack(n => `ส่งมอบแล้ว <b>${n}</b> ออเดอร์`);
+async function loadRacks() { // นับจากฐานข้อมูล เปิดหน้าใหม่หรือใช้หลายเครื่องก็ยังตรง (บิลค้างที่ระบบปิดเองตอน 9 โมงเปิดไว้ก่อนวันนี้ จึงไม่นับ)
+    const day = VT.dayStart(), [t, s, h] = await Promise.all([
+        VT.all(() => sb.from('sessions').select('id').eq('session_type', 'dine_in').eq('is_active', false).gte('opened_at', day).order('id')),
+        VT.all(() => sb.from('orders').select('id').eq('order_type', 'staff').eq('status', 'served').gte('created_at', day).order('id')),
+        VT.all(() => sb.from('orders').select('id, order_items!inner(id)').eq('order_items.is_takehome', true).neq('status', 'cancel').or('status.eq.served,th_handover_at.not.is.null').gte('created_at', day).order('id'))]);
+    if (!t.error && !s.error) paidRack.sync([...t.data, ...s.data].map(x => x.id));
+    if (!h.error) thRack.sync(h.data.map(x => x.id));
+}
+
 // ═══ เช็คบิล ═══
 // ก่อนปิดบิล: ดึงรายการล่าสุด ถ้ายอดไม่ตรงกับที่โชว์ (มีออเดอร์เข้ามาแทรก/ครัวยกเลิกจาน) ไม่ปิด ให้ดูยอดใหม่ก่อน
 async function sameBill(query, pct, net) {
@@ -496,6 +508,7 @@ async function checkBill() {
         must(await sb.from('sessions').update({ payment_method: pay }).eq('id', c.s.id));
         if (must(await sb.rpc('close_bill', { p_session_id: c.s.id })) !== true) throw new Error('ปิดบิลไม่สำเร็จ');
         VT.closeDrawer();
+        return c.s.id;
     } });
 }
 function payDialog({ title, net, run }) {
@@ -504,14 +517,22 @@ function payDialog({ title, net, run }) {
     w.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (b) { pay = b.dataset.p; w.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); } };
     w.querySelector('[data-ok]').onclick = async e => {
         const b = e.currentTarget; b.disabled = true; b.textContent = 'กำลังปิดบิล';
-        try { if (await run(pay, $('prt').checked) === false) return; VT.closeDialog(); paidStamp(title, net, pay); }
+        try { const id = await run(pay, $('prt').checked); if (id === false) return; VT.closeDialog(); paidStamp(title, net, pay, id); }
         catch (err) { b.disabled = false; b.textContent = 'ยืนยันเช็คบิล'; VT.fail('เช็คบิลไม่สำเร็จ', err); }
     };
 }
-function paidStamp(title, net, pay) {
+function paidStamp(title, net, pay, id) { // ปั๊มรับเงินแล้ว ค้างให้เห็น แล้วใบเดียวกันลอยไปเสียบเหล็ก
     const d = document.createElement('div'); d.id = 'paid'; d.setAttribute('role', 'status');
-    d.innerHTML = `<div class="hang"><div class="paper"><span class="t-dim">${esc(title)} · ${pay === 'cash' ? 'เงินสด' : 'เงินโอน'}</span><div class="mono" style="font-size:32px;font-weight:600">${baht(net, 1)}</div><b>รับเงินแล้ว</b></div></div>`;
-    d.onclick = () => d.remove(); document.body.append(d); setTimeout(() => d.remove(), 1300);
+    d.innerHTML = `<div class="hang slip"><div class="paper"><span class="t-dim">${esc(title)} · ${pay === 'cash' ? 'เงินสด' : 'เงินโอน'}</span><div class="mono" style="font-size:32px;font-weight:600">${baht(net, 1)}</div><b>รับเงินแล้ว</b></div></div>`;
+    let gone = false;
+    const leave = () => {
+        if (gone) return; gone = true;
+        paidRack.fly(d.firstChild, id);
+        if (VT.still()) return d.remove();
+        d.firstChild.style.visibility = 'hidden'; d.style.pointerEvents = 'none';
+        d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }).onfinish = () => d.remove();
+    };
+    d.onclick = leave; document.body.append(d); setTimeout(leave, 1300);
 }
 
 // ═══ พนักงาน ═══
@@ -525,7 +546,7 @@ function cardHead(title, tag, sub, at, right, done) {
     const m = VT.mins(at), late = done ? 'ok' : m >= 20 ? 'err' : m >= 15 ? 'warn' : '';
     return [late, `${late ? `<div class="strip"><span>${done || (late === 'err' ? 'ด่วน' : 'รอนาน')}</span><span>รอ ${m} นาที</span></div>` : ''}<div class="between" style="align-items:flex-start;margin-bottom:12px"><div><div class="row" style="gap:8px;flex-wrap:wrap"><h2>${esc(title)}</h2>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${sub ? `<p class="sm t-dim" style="margin-top:4px">${sub}</p>` : ''}</div><div style="text-align:right;flex:0 0 auto"><span class="mono ${late && !done ? `t-${late}` : 't-dim'}" style="font-size:20px;font-weight:600">${m}m</span><div class="sm">${right}</div></div></div>`];
 }
-const paper = (late, html) => `<div class="hang"><article class="paper ${late ? 'edge' : ''}" ${late ? `style="--edge:var(--${late})"` : ''}>${html}</article></div>`;
+const paper = (late, html, id = '') => `<div class="hang"${id && ` data-tk="${id}"`}><article class="paper ${late ? 'edge' : ''}" ${late ? `style="--edge:var(--${late})"` : ''}>${html}</article></div>`;
 const price = (b, extra = '') => `<span class="mono" style="font-size:18px;font-weight:600">${b.disc ? `<s class="sm t-dim" style="font-weight:500">${baht(b.gross)}</s> ` : ''}${baht(b.net)}</span>${extra}`;
 const phone = o => [o.customer_name, o.customer_phone].filter(Boolean).map(esc).join(' · ');
 function renderStaff() {
@@ -549,6 +570,7 @@ async function payStaff(n) {
         if (o.session_id) must(await sb.from('sessions').update({ payment_method: pay }).eq('id', o.session_id));
         must(await sb.from('orders').update({ status: 'served', payment_method: pay }).eq('id', o.id));
         loadStaff();
+        return o.id;
     } });
 }
 async function cancelOrder(id, kind) {
@@ -569,12 +591,13 @@ function thInfo(o) {
 }
 const live = o => o.order_items.filter(i => i.status !== 'cancel');
 const readyItems = () => thOrders.flatMap(live).filter(i => i.status === 'served' && !i.picked_at);
-let knownReady = new Set(), thSeq = 0;
+let knownReady = new Set(), thSeq = 0, handAt = 0;
+const leaving = new Set(); // ออเดอร์ที่ลอยไปเสียบแล้ว กำลังบันทึก ไม่ให้เด้งกลับมาระหว่างทาง
 async function loadTakehome() {
     const seq = ++thSeq, { data, error } = await sb.from('orders').select('id, th_code, table_id, created_at, status, order_type, payment_method, staff_name, note, customer_name, customer_phone, th_handover_at, sessions(discount), order_items!inner(*)').eq('order_items.is_takehome', true).eq('status', 'pending').is('th_handover_at', null).gte('created_at', VT.dayStart()).order('created_at');
     if (seq !== thSeq) return;
     if (error) return VT.fail('โหลดออเดอร์กลับบ้านไม่สำเร็จ', error);
-    thOrders = data.filter(o => live(o).length || o.order_type === 'takehome');
+    thOrders = data.filter(o => !leaving.has(o.id) && (live(o).length || o.order_type === 'takehome'));
     const now = readyItems(), fresh = now.filter(i => !knownReady.has(i.id));
     knownReady = new Set(now.map(i => i.id));
     if (!firstTh && fresh.length) { VT.sound.play('ready'); bubble(`<b>${esc(fresh[0].item_name_th)}</b>${fresh.length > 1 ? ` และอีก ${fresh.length - 1} จาน` : ''} เสร็จแล้ว ไปรับได้ <span class="t-dim">· ซุ้ม${esc(fresh[0].kds_station)}</span>`, 'ok', () => go('takehome')); }
@@ -591,7 +614,7 @@ function queueCard(o, n) {
     const [late, head] = cardHead(f.title, f.tag, f.sub, o.created_at, `<span class="${all ? 't-ok' : 't-warn'}">รับแล้ว ${got}/${it.length}</span>`, all ? 'ครบแล้ว ส่งมอบได้' : '');
     const b = bill(o.order_items, f.pct);
     return paper(late, `${head}${rows.map((g, k) => `<button type="button" class="ln ${g.status === 'cancel' ? 'off' : ''}" ${g.status === 'cancel' ? 'disabled' : ''} aria-pressed="${!!g.picked_at}" onclick="togglePick(${n},${k})"><span>${esc(g.item_name_th)}${g.qty > 1 ? ` <span class="mono t-stamp">×${g.qty}</span>` : ''} <span class="xs t-dim">ซุ้ม${esc(g.kds_station)}</span><span style="display:block">${VT.chips(g.option)}${g.note ? `<span class="note">※ ${esc(g.note)}</span>` : ''}</span></span>${pickTag(g)}</button>`).join('')}
-        <div class="between dash" style="padding-top:14px"><span>${price(b)}${f.own ? `<button type="button" class="nav sm" style="width:auto;min-height:44px;padding:0 6px;gap:4px;color:var(--dim)" aria-label="แก้ส่วนลด" onclick="changeDiscount('th','${o.id}',${f.pct})">ลด ${f.pct}% ${ic('pencil', 13)}</button>` : ''}</span><span class="row" style="gap:4px">${f.own ? `<button type="button" class="ib t-dim" aria-label="ยกเลิกออเดอร์ ${esc(f.title)}" onclick="cancelOrder('${o.id}','takehome')">${ic('x', 18)}</button>` : ''}<button type="button" class="btn prim" onclick="handover(${n})">ส่งมอบ</button></span></div>`);
+        <div class="between dash" style="padding-top:14px"><span>${price(b)}${f.own ? `<button type="button" class="nav sm" style="width:auto;min-height:44px;padding:0 6px;gap:4px;color:var(--dim)" aria-label="แก้ส่วนลด" onclick="changeDiscount('th','${o.id}',${f.pct})">ลด ${f.pct}% ${ic('pencil', 13)}</button>` : ''}</span><span class="row" style="gap:4px">${f.own ? `<button type="button" class="ib t-dim" aria-label="ยกเลิกออเดอร์ ${esc(f.title)}" onclick="cancelOrder('${o.id}','takehome')">${ic('x', 18)}</button>` : ''}<button type="button" class="btn prim" onclick="handover(${n})">ส่งมอบ</button></span></div>`, o.id);
 }
 function stationCards() {
     const by = {};
@@ -618,15 +641,21 @@ async function pickAll(st) {
     VT.toast(`รับจากซุ้ม${esc(st)} ${ids.length} จานแล้ว`, { undo: async () => { patchLocal(ids, { picked_at: null }); await sb.from('order_items').update({ picked_at: null }).in('id', ids); loadTakehome(); } });
 }
 async function handover(n) {
+    if (Date.now() - handAt < 700) return; // แตะรัว: การ์ดใบถัดไปเลื่อนมาแทนที่ ไม่ให้ส่งมอบใบผิด
     const o = thOrders[n], f = thInfo(o), miss = live(o).filter(i => !i.picked_at), now = new Date().toISOString();
     if (miss.length && !await VT.ask({ title: `ยังไม่ได้รับ ${miss.length} จาน`, sub: esc(f.title), text: `${group(miss).map(g => `${esc(g.item_name_th)}${g.qty > 1 ? ` ×${g.qty}` : ''} <span class="t-dim">ซุ้ม${esc(g.kds_station)} · ${g.status === 'served' ? 'เสร็จแล้ว รอไปรับ' : 'ยังไม่เสร็จ'}</span>`).join('<br>')}`, yes: 'ส่งมอบเลย', no: 'กลับไปรับก่อน', kind: 'red' })) return;
+    if (leaving.has(o.id)) return;
+    handAt = Date.now(); leaving.add(o.id); thSeq++;
+    thRack.fly(document.querySelector(`#view [data-tk="${o.id}"]`), o.id);
+    thOrders = thOrders.filter(x => x.id !== o.id); render();
     try {
         const wait = miss.filter(i => i.status === 'pending').map(i => i.id);
         if (wait.length) must(await sb.from('order_items').update({ status: 'served', served_at: now }).in('id', wait));
         if (miss.length) must(await sb.from('order_items').update({ picked_at: now }).in('id', miss.map(i => i.id)));
         must(await sb.from('orders').update(f.own ? { status: 'served' } : { th_handover_at: now }).eq('id', o.id));
-        VT.toast(`ส่งมอบ <b>${esc(f.title)}</b> แล้ว`, { undo: async () => { await sb.from('orders').update({ status: 'pending', th_handover_at: null }).eq('id', o.id); loadTakehome(); } });
-    } catch (e) { VT.fail('ส่งมอบไม่สำเร็จ', e); }
+        VT.toast(`ส่งมอบ <b>${esc(f.title)}</b> แล้ว`, { undo: async () => { await sb.from('orders').update({ status: 'pending', th_handover_at: null }).eq('id', o.id); thRack.back(o.id); loadTakehome(); } });
+    } catch (e) { thRack.back(o.id); VT.fail('ส่งมอบไม่สำเร็จ', e); }
+    leaving.delete(o.id);
     loadTakehome();
 }
 
@@ -655,14 +684,14 @@ async function reopenTable(sid, id) {
     const { data, error } = await sb.rpc('reopen_table', { p_session_id: sid });
     if (error) VT.fail('ดึงโต๊ะกลับไม่สำเร็จ', error);
     else if (!data) busy();
-    else { VT.closeDrawer(); VT.toast(`เปิดโต๊ะ <b>${esc(id)}</b> กลับมาแล้ว`); }
+    else { paidRack.back(sid); VT.closeDrawer(); VT.toast(`เปิดโต๊ะ <b>${esc(id)}</b> กลับมาแล้ว`); }
     loadTables();
 }
 async function reopenOrder(id, c, wasCancelled) {
     try {
         must(await sb.from('orders').update(c === 'takehome' ? { status: 'pending', th_handover_at: null } : { status: 'pending' }).eq('id', id));
         if (wasCancelled) must(await sb.from('order_items').update({ status: 'pending', cancelled_at: null, cancelled_by: null }).eq('order_id', id).eq('status', 'cancel').eq('cancelled_by', 'staff'));
-        VT.closeDrawer(); VT.toast('ดึงออเดอร์กลับแล้ว');
+        (c === 'staff' ? paidRack : thRack).back(id); VT.closeDrawer(); VT.toast('ดึงออเดอร์กลับแล้ว');
     } catch (e) { VT.fail('ดึงกลับไม่สำเร็จ', e); }
     c === 'staff' ? loadStaff() : loadTakehome();
 }
@@ -937,9 +966,9 @@ VT.live(sb, (table, op, rows) => {
     if (table === 'order_items') { tSoon(); stSoon(); if (rows.some(i => i.is_takehome !== false)) thSoon(); if (cur && rows.some(i => i.session_token === cur.s.token)) odSoon(); }
     if (table === 'sessions' || table === 'tables') tSoon();
     if (table === 'menu_status_logs') rows.forEach(l => menuEvent(l.item_name_th + (l.menu_id ? '' : ' (ตัวเลือก)'), l.new_status, l.station_th));
-}, () => { loadTables(); loadTakehome(); loadStaff(); });
-VT.net.start(sb, () => { loadTables(); loadTakehome(); loadStaff(); });
-paintBell(); render(); loadTables(); loadTakehome(); loadStaff();
+}, () => { loadTables(); loadTakehome(); loadStaff(); loadRacks(); });
+VT.net.start(sb, () => { loadTables(); loadTakehome(); loadStaff(); loadRacks(); });
+paintBell(); render(); loadTables(); loadTakehome(); loadStaff(); loadRacks();
 setInterval(render, 30000);
 </script>
 </body>
